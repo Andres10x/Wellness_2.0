@@ -48,11 +48,34 @@ try {
     await page.getByText("Add member").click();
     await page.getByLabel("Full name").fill("Test Child");
     await page.getByLabel("Age", { exact: true }).fill("3");
-    await page.getByLabel("Relationship to you").fill("Child");
+    const relationship = page.getByRole("combobox", {
+      name: "Relationship to you",
+    });
+    assert.equal(await relationship.inputValue(), "");
+    await page.getByText("Save member").click();
+    assert.equal(
+      await relationship.evaluate((el) => el.validity.valueMissing),
+      true,
+    );
+    await relationship.selectOption("Child");
     await page.locator("fieldset").getByText("Emma Miller").click();
     await page.getByText("Save member").click();
     await page.locator(".card").filter({ hasText: "Test Child" }).waitFor();
     assert.equal(await page.locator(".card").count(), 9);
+    await page.getByLabel("Edit profile").click();
+    assert.equal(await relationship.inputValue(), "Child");
+    await relationship.selectOption("Son");
+    await page.getByText("Save member").click();
+    await page.reload();
+    await page
+      .locator(".card")
+      .filter({ hasText: "Test Child" })
+      .filter({ hasText: "Son" })
+      .waitFor();
+    await page.getByLabel("My profile").click();
+    await page.getByLabel("Edit profile").click();
+    assert.equal(await relationship.isDisabled(), true);
+    assert.equal(await relationship.inputValue(), "You");
     assert.deepEqual(errors, []);
     console.log(width, "passed");
     await page.close();

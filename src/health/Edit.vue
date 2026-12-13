@@ -13,8 +13,71 @@ const h = useHealth(),
 const existing = props.index === undefined ? undefined : p.entries[props.index];
 const dialog = ref<HTMLDialogElement>();
 onMounted(() => dialog.value?.showModal());
+const relationships = {
+  Parents: [
+    "Mother",
+    "Father",
+    "Parent",
+    "Adoptive mother",
+    "Adoptive father",
+    "Adoptive parent",
+    "Stepmother",
+    "Stepfather",
+    "Stepparent",
+  ],
+  Siblings: [
+    "Sister",
+    "Brother",
+    "Sibling",
+    "Half-sister",
+    "Half-brother",
+    "Half-sibling",
+    "Stepsister",
+    "Stepbrother",
+    "Stepsibling",
+  ],
+  Children: [
+    "Daughter",
+    "Son",
+    "Child",
+    "Adopted child",
+    "Stepdaughter",
+    "Stepson",
+    "Stepchild",
+  ],
+  Partners: ["Spouse", "Partner", "Wife", "Husband"],
+  Grandparents: [
+    "Grandmother",
+    "Grandfather",
+    "Grandparent",
+    "Great-grandmother",
+    "Great-grandfather",
+    "Great-grandparent",
+  ],
+  Grandchildren: [
+    "Granddaughter",
+    "Grandson",
+    "Grandchild",
+    "Great-grandchild",
+  ],
+  "Extended family": [
+    "Aunt",
+    "Uncle",
+    "Cousin",
+    "Niece",
+    "Nephew",
+    "In-law",
+    "Other relative",
+  ],
+  Other: ["Guardian", "Other", "Unknown"],
+};
+const self = props.edit && p.id === "7";
+const choices = Object.values(relationships).flat();
+const previous = props.edit
+  ? choices.find((r) => r.toLowerCase() === p.role.toLowerCase())
+  : undefined;
 const name = ref(existing?.name ?? (props.edit ? p.name : "")),
-  role = ref(props.edit ? p.role : ""),
+  role = ref(self ? "You" : (previous ?? "")),
   age = ref<number | undefined>(props.edit ? p.age : undefined);
 const parents = ref<string[]>([]),
   group = ref<Entry["group"]>(existing?.group ?? "Conditions"),
@@ -24,7 +87,10 @@ const parents = ref<string[]>([]),
   ongoing = ref(""),
   message = ref("");
 function submit() {
-  if (!name.value.trim() || (!props.record && !role.value.trim())) {
+  if (
+    !name.value.trim() ||
+    (!props.record && !self && !choices.includes(role.value))
+  ) {
     message.value = "Enter a name and any required relationship.";
     return;
   }
@@ -147,12 +213,27 @@ function submit() {
             required
         /></label>
         <label
-          >Relationship to you<input
-            v-model="role"
-            :readonly="edit && p.id === '7'"
-            required
-            maxlength="28"
-        /></label>
+          >Relationship to you
+          <select v-model="role" required :disabled="self">
+            <option v-if="self">You</option>
+            <template v-else>
+              <option value="" disabled>Select a relationship</option>
+              <optgroup
+                v-for="(items, label) in relationships"
+                :key="label"
+                :label="label"
+              >
+                <option v-for="item in items" :key="item" :value="item">
+                  {{ item }}
+                </option>
+              </optgroup>
+            </template>
+          </select>
+        </label>
+        <p v-if="edit && !self && !previous">
+          Previous relationship was “{{ p.role }}”. Choose a listed option to
+          save.
+        </p>
         <fieldset v-if="!edit">
           <legend>Parents in this tree (up to two)</legend>
           <label class="choice" v-for="m in h.data.members" :key="m.id"
