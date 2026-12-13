@@ -12,7 +12,8 @@
     "test": "node --test server/*.test.ts",
     "mcp": "node server/mcp.ts",
     "mobile": "npm run build && cap sync",
-    "test:health": "node tests/health.mjs"
+    "test:health": "node tests/health.mjs",
+    "build:pages": "vite build --mode pages --base /Wellness_2.0/"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

@@ -10,7 +10,7 @@ try {
       console.error(e);
     });
     page.setDefaultTimeout(5000);
-    await page.goto("http://localhost:5173");
+    await page.goto(process.env.TEST_URL ?? "http://localhost:5173");
     await page.waitForSelector(".card");
     await page.waitForTimeout(650);
     if (process.env.CAPTURE)
