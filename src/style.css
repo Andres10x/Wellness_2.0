@@ -1,0 +1,302 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    14px "Inter Variable",
+    sans-serif;
+  color: #202f32;
+  --line: #e0e6e6;
+  --green: #097965;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: white;
+  border-radius: 8px;
+  padding: 9px;
+  min-width: 0;
+}
+button,
+strong,
+header,
+nav,
+h3,
+article,
+main,
+i,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+button {
+  cursor: pointer;
+  font-weight: 550;
+}
+button:hover,
+input:hover {
+  background: #eff6f4;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+header {
+  height: 72px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 24px;
+  gap: 16px;
+}
+strong {
+  font-size: 20px;
+  letter-spacing: -0.8px;
+}
+strong svg {
+  background: var(--green);
+  color: white;
+  border-radius: 11px;
+  padding: 6px;
+  width: 35px;
+  height: 35px;
+}
+.crumb,
+.item > svg {
+  color: #97a5a7;
+}
+header input {
+  font-weight: 600;
+  font-size: 16px;
+  flex: 1;
+  max-width: 480px;
+}
+header span {
+  margin-left: auto;
+  color: #617374;
+  font-size: 12px;
+}
+.primary {
+  background: var(--green);
+  color: white;
+  padding: 11px 20px;
+}
+.primary:hover {
+  background: #046253;
+}
+main {
+  height: calc(100dvh - 72px);
+  align-items: stretch;
+  gap: 0;
+}
+aside {
+  width: 282px;
+  background: white;
+  padding: 26px 18px;
+  overflow: auto;
+  border-right: 1px solid var(--line);
+  z-index: 5;
+}
+h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  letter-spacing: -0.4px;
+}
+h3 button,
+.item > svg {
+  margin-left: auto;
+}
+p,
+small,
+footer {
+  font-size: 12px;
+  color: #69777f;
+  font-weight: 400;
+  line-height: 1.55;
+}
+p {
+  margin: 0 0 24px;
+}
+.item,
+article,
+nav,
+label input,
+textarea {
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px #19333306;
+}
+.item {
+  width: 100%;
+  padding: 13px;
+  text-align: left;
+  gap: 12px;
+  margin-bottom: 11px;
+  border-radius: 12px;
+}
+footer {
+  margin-top: 28px;
+  align-items: flex-start;
+  padding: 14px;
+  background: #f5f8f8;
+  border-radius: 10px;
+}
+.Trigger {
+  --c: #078768;
+}
+.Message {
+  --c: #376bd2;
+}
+.Condition {
+  --c: #9654d8;
+}
+.Task {
+  --c: #d25943;
+}
+.Delay {
+  --c: #c37a09;
+}
+.End {
+  --c: #546275;
+}
+i {
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--c) 11%, white);
+  color: var(--c);
+  flex: none;
+}
+small,
+b {
+  display: block;
+  margin-top: 3px;
+}
+section {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  background: radial-gradient(#cfd9db 0.95px, transparent 1px) center/20px 20px
+    #f7fafa;
+}
+article {
+  width: 292px;
+  padding: 16px;
+  gap: 15px;
+  background: white;
+  border-radius: 15px;
+  font-weight: 650;
+  font-size: 16px;
+  box-shadow:
+    0 4px 10px #1437390a,
+    0 1px 3px #18333b0d;
+  overflow-wrap: anywhere;
+}
+article div {
+  min-width: 0;
+}
+article i {
+  width: 45px;
+  height: 45px;
+}
+article svg {
+  width: 23px;
+  height: 23px;
+}
+article small {
+  font-size: 13px;
+}
+b {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  color: var(--c);
+  margin: 0 0 4px;
+}
+.selected article,
+article:hover {
+  border-color: var(--c);
+}
+article .vue-flow__handle {
+  background: white;
+  border: 2px solid var(--c);
+  width: 11px;
+  height: 11px;
+}
+.vue-flow__edge-path {
+  stroke: #93a6ab;
+  stroke-width: 2;
+}
+.vue-flow__edge.selected path {
+  stroke: var(--green);
+}
+nav {
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+  background: white;
+  border-radius: 10px;
+  padding: 4px;
+  font-size: 12px;
+  gap: 5px;
+}
+label {
+  display: block;
+  margin: 22px 0;
+}
+label input,
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+textarea {
+  height: 100px;
+}
+.danger {
+  color: #b33931;
+}
+@media (max-width: 740px) {
+  aside {
+    position: absolute;
+    inset: 72px auto 0 0;
+  }
+  strong,
+  .crumb {
+    display: none;
+  }
+  header {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  header input {
+    font-size: 14px;
+  }
+  .primary {
+    padding: 9px;
+  }
+  header span {
+    max-width: 80px;
+  }
+}
+a {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.5;
+}
+summary {
+  cursor: pointer;
+  margin-top: 20px;
+}
+#app {
+  padding-top: env(safe-area-inset-top);
+}

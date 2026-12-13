@@ -1,0 +1,17 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
+const page = await browser.newPage();
+page.setDefaultTimeout(6500);
+page.on("pageerror", console.log);
+await page.goto("http://localhost:5173/?studio");
+await page.waitForSelector("article");
+const before = await page.locator("article").count();
+await page.locator(".item").last().click();
+await page.locator("aside input").fill("Finished");
+await page.locator(".primary").click();
+await page.getByText("Saved", { exact: true }).waitFor();
+await page.reload();
+await page.getByText("Finished", { exact: false }).first().waitFor();
+assert.equal(await page.locator("article").count(), before + 1);
+await browser.close();

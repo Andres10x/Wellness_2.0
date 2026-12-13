@@ -1,0 +1,62 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
+try {
+  for (const width of [1440, 820, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const errors = [];
+    page.on("pageerror", (e) => {
+      errors.push(e);
+      console.error(e);
+    });
+    page.setDefaultTimeout(5000);
+    await page.goto("http://localhost:5173");
+    await page.waitForSelector(".card");
+    await page.waitForTimeout(650);
+    if (process.env.CAPTURE)
+      await page.screenshot({ path: "/tmp/kin" + width + ".png" });
+    assert.equal(await page.locator(".card").count(), 8);
+    if (width === 1440) {
+      const card = page.locator(".card").first();
+      const box = await card.boundingBox();
+      const x = box.x + 40,
+        y = box.y + 40;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 40, y + 35, { steps: 10 });
+      await page.mouse.up();
+      assert.ok((await card.boundingBox()).x > box.x + 20);
+      await page.getByText("Auto layout").click();
+      await page.waitForTimeout(350);
+      assert.ok(Math.abs((await card.boundingBox()).x - box.x) < 3);
+    }
+    await page.locator(".card").filter({ hasText: "David Miller" }).click();
+    await page.getByText("Add record").click();
+    await page.getByPlaceholder("Search or enter a name").fill("Eczema");
+    await page.getByLabel("Is the age").selectOption("yes");
+    await page.getByLabel("Age at first record", { exact: true }).fill("22");
+    await page.getByLabel("Current status").selectOption("Past");
+    await page.getByText("Save record").click();
+    await page.getByText("First recorded at age 22 · Past").waitFor();
+    await page.reload();
+    await page.getByText("Health records").click();
+    await page.getByLabel("Search records").fill("eczema");
+    assert.equal(await page.locator(".row").count(), 1);
+    await page.getByText("Preventive care").click();
+    await page.locator("input").first().check();
+    await page.getByText("Family tree", { exact: true }).first().click();
+    await page.getByText("Add member").click();
+    await page.getByLabel("Full name").fill("Test Child");
+    await page.getByLabel("Age", { exact: true }).fill("3");
+    await page.getByLabel("Relationship to you").fill("Child");
+    await page.locator("fieldset").getByText("Emma Miller").click();
+    await page.getByText("Save member").click();
+    await page.locator(".card").filter({ hasText: "Test Child" }).waitFor();
+    assert.equal(await page.locator(".card").count(), 9);
+    assert.deepEqual(errors, []);
+    console.log(width, "passed");
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

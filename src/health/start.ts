@@ -1,0 +1,20 @@
+import { createApp } from "vue";
+import { createPinia } from "pinia";
+import { createRouter, createWebHashHistory } from "vue-router";
+import "@fontsource-variable/inter";
+import "@vue-flow/core/dist/style.css";
+import "@vue-flow/core/dist/theme-default.css";
+import "./theme.css";
+import Home from "./Home.vue";
+import Tree from "./Tree.vue";
+import Records from "./Records.vue";
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes: [
+    { path: "/", component: Tree },
+    { path: "/records", component: Records },
+    { path: "/prevention", component: Records },
+    { path: "/:rest(.*)", redirect: "/" },
+  ],
+});
+createApp(Home).use(createPinia()).use(router).mount("#app");

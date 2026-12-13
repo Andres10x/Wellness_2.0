@@ -1,0 +1,198 @@
+import { createAvatar } from "@dicebear/core";
+import * as personas from "@dicebear/personas";
+import { defineStore } from "pinia";
+import { ref, computed } from "vue";
+import { z } from "zod";
+export const groups = [
+  "Conditions",
+  "Medications",
+  "Allergies",
+  "Procedures",
+  "Immunizations",
+] as const;
+export const catalog = [
+  "Asthma",
+  "Atrial fibrillation",
+  "Breast cancer",
+  "Celiac disease",
+  "Chronic kidney disease",
+  "Colorectal cancer",
+  "Coronary artery disease",
+  "Depression",
+  "Eczema",
+  "High cholesterol",
+  "Hypertension",
+  "Hypothyroidism",
+  "Migraine",
+  "Osteoarthritis",
+  "Osteoporosis",
+  "Psoriasis",
+  "Rheumatoid arthritis",
+  "Stroke",
+  "Type 1 diabetes",
+  "Type 2 diabetes",
+];
+const entry = z.object({
+  group: z.enum(groups),
+  name: z.string().trim().min(1).max(70),
+  detail: z.string().max(240),
+});
+export type Entry = z.infer<typeof entry>;
+const member = z.object({
+  id: z.string(),
+  name: z.string().trim().min(1).max(45),
+  age: z.number().int().min(0).max(120),
+  role: z.string().trim().min(1).max(28),
+  parents: z.array(z.string()).max(2),
+  entries: z.array(entry),
+});
+export type Member = z.infer<typeof member>;
+function make(
+  id: string,
+  name: string,
+  role: string,
+  age: number,
+  parents: string[],
+  ...conditions: string[]
+): Member {
+  return {
+    id,
+    name,
+    age,
+    role,
+    parents,
+    entries: conditions.map((name) => ({
+      name,
+      group: "Conditions",
+      detail: "Reported in family history",
+    })),
+  };
+}
+const seed = [
+  make(
+    "1",
+    "James Miller",
+    "Grandfather",
+    81,
+    [],
+    "Hypertension",
+    "Type 2 diabetes",
+  ),
+  make("2", "Rose Miller", "Grandmother", 79, [], "Osteoarthritis"),
+  make("3", "Henry Clark", "Grandfather", 83, [], "High cholesterol"),
+  make("4", "Alice Clark", "Grandmother", 78, [], "Asthma", "Migraine"),
+  make("5", "David Miller", "Father", 55, ["1", "2"], "Hypertension"),
+  make("6", "Laura Miller", "Mother", 53, ["3", "4"], "Migraine", "Asthma"),
+  make("7", "Emma Miller", "You", 29, ["5", "6"], "Asthma", "Migraine"),
+  make("8", "Ethan Miller", "Brother", 25, ["5", "6"]),
+];
+seed[6].entries.push(
+  {
+    group: "Medications",
+    name: "Albuterol inhaler",
+    detail: "Recorded in 2024",
+  },
+  { group: "Allergies", name: "Pollen", detail: "Seasonal" },
+  { group: "Immunizations", name: "Influenza", detail: "October 2025" },
+);
+const hair = [
+  "balding",
+  "straightBun",
+  "shortCombover",
+  "bobCut",
+  "shortCombover",
+  "curly",
+  "long",
+  "curlyHighTop",
+] as const;
+const colors = [
+  "dceaff",
+  "fbe4d9",
+  "def1f2",
+  "ece5ff",
+  "daebff",
+  "fee7d6",
+  "cbf4ec",
+  "e9e6ff",
+];
+const cache = new Map<string, string>();
+export function portrait(id: string) {
+  const i = Number(id) - 1;
+  if (!cache.has(id))
+    cache.set(
+      id,
+      createAvatar(personas, {
+        seed: id,
+        hair: hair[i] ? [hair[i]] : undefined,
+        hairColor: [i < 4 ? "a8a5a3" : i === 5 ? "955234" : "503934"],
+        eyes: [i === 0 || i === 3 || i === 4 ? "glasses" : "open"],
+        skinColor: ["efbd95"],
+        clothingColor: [i % 2 ? "517da7" : "31887c"],
+        mouth: ["smile"],
+        facialHairProbability: 0,
+        backgroundColor: [colors[i] || "deebff"],
+      }).toDataUri(),
+    );
+  return cache.get(id)!;
+}
+const schema = z.object({
+  members: z.array(member).min(1),
+  tasks: z.array(z.string()),
+});
+const key = "kinwell.demo.v1";
+export const useHealth = defineStore("health", () => {
+  const error = ref("");
+  function read() {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) return schema.parse(JSON.parse(raw));
+    } catch {
+      error.value = "Local data unavailable. Showing sample records.";
+    }
+    return { members: structuredClone(seed), tasks: [] as string[] };
+  }
+  const data = ref(read()),
+    selected = ref("7"),
+    expanded = ref("Conditions"),
+    panel = ref(false);
+  const current = computed(() =>
+    data.value.members.find((p) => p.id === selected.value)!,
+  );
+  function save(next: z.infer<typeof schema>) {
+    try {
+      const clean = schema.parse(next);
+      localStorage.setItem(key, JSON.stringify(clean));
+      data.value = clean;
+      error.value = "";
+      return true;
+    } catch {
+      error.value = "Could not save. Check your input and browser storage.";
+      return false;
+    }
+  }
+  function update(p: Member) {
+    const members = data.value.members;
+    return save({
+      ...data.value,
+      members: members.some((m) => m.id === p.id)
+        ? members.map((m) => (m.id === p.id ? p : m))
+        : [...members, p],
+    });
+  }
+  function show(id: string, group = "Conditions") {
+    expanded.value = group;
+    selected.value = id;
+    panel.value = true;
+  }
+  return {
+    data,
+    expanded,
+    current,
+    selected,
+    panel,
+    show,
+    update,
+    save,
+    error,
+  };
+});

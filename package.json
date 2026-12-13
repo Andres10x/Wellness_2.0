@@ -1,0 +1,52 @@
+{
+  "name": "wellness",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -k 'node --watch server/index.ts' vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "start": "node server/index.ts",
+    "test": "node --test server/*.test.ts",
+    "mcp": "node server/mcp.ts",
+    "mobile": "npm run build && cap sync",
+    "test:health": "node tests/health.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/share": "^9.0.2",
+    "@dicebear/core": "^9.4.3",
+    "@dicebear/personas": "^9.4.3",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "@vue-flow/core": "^1.48.2",
+    "elkjs": "^0.12.2",
+    "express": "^5.3.0",
+    "lucide-vue-next": "^1.0.0",
+    "pinia": "^4.1.0",
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@electric-sql/pglite": "^0.6.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/express": "^5.0.6",
+    "@types/fhir": "^0.0.44",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vue-tsc": "^3.4.1"
+  }
+}
