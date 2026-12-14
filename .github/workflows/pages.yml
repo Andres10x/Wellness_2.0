@@ -11,6 +11,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      entry: ${{ steps.bundle.outputs.entry }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,13 +22,32 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Build demo or verified account site
-        shell: bash
+      - name: Verify Supabase email authentication
+        if: vars.VITE_SUPABASE_URL != '' || vars.VITE_SUPABASE_PUBLISHABLE_KEY != ''
+        env:
+          PROJECT: ${{ vars.VITE_SUPABASE_URL }}
+          PUBLIC_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          if [[ -n "$VITE_SUPABASE_URL" || -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ]]; then
-            [[ "$VITE_SUPABASE_URL" == https://* && "$VITE_SUPABASE_PUBLISHABLE_KEY" == sb_publishable_* ]] || exit 1
-          fi
+          node --input-type=module <<'JS'
+          const { PROJECT, PUBLIC_KEY } = process.env
+          if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(PROJECT) ||
+              !/^sb_publishable_[\w-]+$/.test(PUBLIC_KEY)) {
+            console.error('::error::Check the project URL and publishable key for missing values, prefixes or spaces')
+            process.exit(1)
+          }
+          const res = await fetch(new URL('/auth/v1/settings', PROJECT), {
+            headers: { apikey: PUBLIC_KEY }, redirect: 'error', signal: AbortSignal.timeout(20000)
+          })
+          if (!res.ok) throw Error('Supabase Auth returned HTTP ' + res.status)
+          const settings = await res.json()
+          if (!settings.external?.email || settings.disable_signup || settings.mailer_autoconfirm !== false)
+            throw Error('Enable email sign-up and email confirmation in Supabase')
+          JS
+      - name: Build Pages site
+        id: bundle
+        run: |
           npm run build:pages
+          echo "entry=$(basename dist/assets/index-*.js)" >> "$GITHUB_OUTPUT"
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
@@ -45,3 +66,16 @@ jobs:
     steps:
       - id: publish
         uses: actions/deploy-pages@v4
+      - name: Verify published JavaScript entry
+        env:
+          SITE: ${{ steps.publish.outputs.page_url }}
+          ENTRY: ${{ needs.build.outputs.entry }}
+        run: |
+          for attempt in {1..12}; do
+            if curl -fsSL --max-time 15 "${SITE%/}/?build=$GITHUB_SHA" | grep -Fq "assets/$ENTRY" &&
+               curl -fsS --max-time 15 "${SITE%/}/assets/$ENTRY" -o /dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
