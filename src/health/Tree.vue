@@ -28,6 +28,20 @@ const adding = ref(false),
 function fit() {
   fitView({ padding: 0.1, maxZoom: 1.2, duration: 220 });
 }
+const generations = ref(0);
+function savePositions() {
+  const positions = Object.fromEntries(
+    nodes.value.map(({ id, position }) => [
+      id,
+      { x: position.x, y: position.y },
+    ]),
+  );
+  void h.save({ ...h.data, positions });
+}
+function resetLayout() {
+  void h.save({ ...h.data, positions: undefined });
+  arrange();
+}
 function arrange() {
   const levels = new Map<string, number>();
   const rows: Member[][] = [];
@@ -37,14 +51,29 @@ function arrange() {
     levels.set(p.id, depth);
     (rows[depth] ??= []).push(p);
   }
+  generations.value = rows.length;
+  const occupied = Object.values(h.data.positions ?? {});
+  function place(id: string, x: number, y: number) {
+    const saved = h.data.positions?.[id];
+    if (saved) return { ...saved };
+    while (
+      occupied.some(
+        (point) => Math.abs(point.x - x) < 180 && Math.abs(point.y - y) < 180,
+      )
+    )
+      x += 192;
+    occupied.push({ x, y });
+    return { x, y };
+  }
   nodes.value = rows.flatMap((row, y) =>
     row.map((p, x) => ({
       id: p.id,
       type: "member",
-      position: {
-        x: (x - (row.length - 1) / 2) * (y === 1 ? 384 : 192),
-        y: y * (innerWidth <= 600 ? 280 : 223),
-      },
+      position: place(
+        p.id,
+        (x - (row.length - 1) / 2) * (y === 1 ? 384 : 192),
+        y * (innerWidth <= 600 ? 280 : 223),
+      ),
       data: p,
     })),
   );
@@ -58,7 +87,11 @@ function arrange() {
   );
   nextTick(() => requestAnimationFrame(fit));
 }
-watch(() => h.data.members.length, arrange, { immediate: true });
+watch(
+  () => JSON.stringify(h.data.members.map((m) => [m.id, m.parents])),
+  arrange,
+  { immediate: true },
+);
 const get = (id: string) => h.data.members.find((p) => p.id === id)!;
 const count = (p: Member) =>
   p.entries.filter((e) => e.group === "Conditions").length;
@@ -75,8 +108,7 @@ function matches(p: Member) {
       <div>
         <h1>Family tree</h1>
         <p>
-          {{ h.data.members.length }} members ·
-          {{ new Set(nodes.map((n) => n.position.y)).size }} generations
+          {{ h.data.members.length }} members · {{ generations }} generations
         </p>
       </div>
       <div class="flex gap-3">
@@ -100,6 +132,7 @@ function matches(p: Member) {
         :max-zoom="2"
         :nodes-connectable="false"
         :delete-key-code="null"
+        @node-drag-stop="savePositions"
         @nodes-initialized="fit"
         @node-click="h.show($event.node.id)"
       >
@@ -134,7 +167,9 @@ function matches(p: Member) {
           <Plus /></button
         ><button aria-label="Fit tree" @click="fit"><Maximize /></button>
       </div>
-      <button class="layout" @click="arrange"><Network />Auto layout</button>
+      <button class="layout" @click="resetLayout">
+        <Network />Auto layout
+      </button>
     </div>
     <Edit v-if="adding" @close="adding = false" />
   </section>

@@ -78,6 +78,7 @@ function draft(to: string) {
       </p>
       <label
         >Demo account<select
+          :disabled="h.pending"
           :value="demo"
           @change="switchDemo(($event.target as HTMLSelectElement).value)"
         >
@@ -86,8 +87,12 @@ function draft(to: string) {
       ></template
     >
     <div v-else class="flex items-center justify-between">
-      <span>{{ email }}</span
-      ><button @click="cloud.auth.signOut({ scope: 'local' })">Sign out</button>
+      <span>{{ email }}</span><button
+        :disabled="h.pending"
+        @click="cloud.auth.signOut({ scope: 'local' })"
+      >
+        Sign out
+      </button>
     </div>
     <p>
       Connections share account emails only. Trees, notes and health records

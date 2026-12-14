@@ -144,6 +144,9 @@ export function portrait(id: string) {
 const schema = z.object({
   members: z.array(member).min(1),
   tasks: z.array(z.string()),
+  positions: z
+    .record(z.string(), z.object({ x: z.number(), y: z.number() }))
+    .optional(),
 });
 const key = "kinwell.demo.v1" + (demo === demos[0] ? "" : "." + demo);
 function demoSeed() {
@@ -178,7 +181,7 @@ export const useHealth = defineStore("health", () => {
     version = row.version;
     return true;
   }
-  function read() {
+  function read(): z.infer<typeof schema> {
     if (cloud) return { members: [] as Member[], tasks: [] as string[] };
 
     try {
@@ -196,38 +199,60 @@ export const useHealth = defineStore("health", () => {
   const current = computed(() =>
     data.value.members.find((p) => p.id === selected.value)!,
   );
-  async function save(next: z.infer<typeof schema>) {
-    if (saving.value) return false;
+  const pending = ref(false);
+  const saved = ref(false);
+  let active: Promise<boolean> | undefined;
+  function save(next: z.infer<typeof schema>) {
+    const result = schema.safeParse(next);
+    if (!result.success) {
+      error.value = "Check the required fields before saving.";
+      return Promise.resolve(false);
+    }
+    data.value = result.data;
+    pending.value = true;
+    return flush();
+  }
+  function flush(): Promise<boolean> {
+    if (active) return active;
+    if (!pending.value) return Promise.resolve(true);
     saving.value = true;
+    error.value = "";
+    active = Promise.resolve().then(drain);
+    return active;
+  }
+  async function drain() {
     try {
-      const clean = schema.parse(next);
-      if (cloud) {
-        const table = cloud.from("health_trees");
-        const payload = { body: clean, version: version + 1 };
-        const query = version
-          ? table
-              .update(payload)
-              .eq("owner", owner.value)
-              .eq("version", version)
-          : table.insert({ ...payload, owner: owner.value });
-        const { data: row } = await query
-          .select("version")
-          .maybeSingle()
-          .throwOnError();
-        if (!row) {
-          error.value = "Saved elsewhere. Refresh before editing.";
-          return false;
-        }
-        version = row.version;
-      } else localStorage.setItem(key, JSON.stringify(clean));
-      data.value = clean;
-      error.value = "";
+      // Each edit replaces the snapshot. Coalesce changes during a write.
+      while (pending.value) {
+        const clean = data.value;
+        if (cloud) {
+          const table = cloud.from("health_trees");
+          const payload = { body: clean, version: version + 1 };
+          const query = version
+            ? table
+                .update(payload)
+                .eq("owner", owner.value)
+                .eq("version", version)
+            : table.insert({ ...payload, owner: owner.value });
+          const { data: row } = await query
+            .select("version")
+            .maybeSingle()
+            .throwOnError();
+          if (!row) {
+            error.value = "Saved elsewhere. Refresh before editing.";
+            return false;
+          }
+          version = row.version;
+        } else localStorage.setItem(key, JSON.stringify(clean));
+        pending.value = clean !== data.value;
+      }
+      saved.value = true;
       return true;
     } catch {
-      error.value =
-        "Could not save. Check the form and your connection or storage.";
+      error.value = "Changes not saved. Check your connection or storage.";
       return false;
     } finally {
+      active = undefined;
       saving.value = false;
     }
   }
@@ -256,6 +281,9 @@ export const useHealth = defineStore("health", () => {
     save,
     load,
     saving,
+    pending,
+    saved,
+    flush,
     error,
   };
 });

@@ -26,6 +26,13 @@ try {
       await page.mouse.move(x + 40, y + 35, { steps: 10 });
       await page.mouse.up();
       assert.ok((await card.boundingBox()).x > box.x + 20);
+      await page.waitForFunction(
+        () => JSON.parse(localStorage.getItem("kinwell.demo.v1"))?.positions,
+      );
+      await page.reload();
+      await card.waitFor();
+      await page.waitForTimeout(650);
+      assert.ok((await card.boundingBox()).x > box.x + 10);
       await page.getByText("Auto layout").click();
       await page.waitForTimeout(350);
       assert.ok(Math.abs((await card.boundingBox()).x - box.x) < 3);
@@ -36,7 +43,16 @@ try {
     await page.getByLabel("Is the age").selectOption("yes");
     await page.getByLabel("Age at first record", { exact: true }).fill("22");
     await page.getByLabel("Current status").selectOption("Past");
-    await page.getByText("Save record").click();
+    await page
+      .locator("dialog [role=status]")
+      .filter({ hasText: "Saved" })
+      .waitFor();
+    await page.getByLabel("Notes").fill("Updated");
+    await page
+      .locator("dialog [role=status]")
+      .filter({ hasText: "Saved" })
+      .waitFor();
+    await page.keyboard.press("Escape");
     await page.getByText("First recorded at age 22 · Past").waitFor();
     await page.reload();
     await page.getByRole("link", { name: "Health records" }).click();
@@ -52,20 +68,27 @@ try {
       name: "Relationship to you",
     });
     assert.equal(await relationship.inputValue(), "");
-    await page.getByText("Save member").click();
+    await page.getByText("Done").click();
     assert.equal(
       await relationship.evaluate((el) => el.validity.valueMissing),
       true,
     );
     await relationship.selectOption("Child");
+    await page
+      .locator("dialog [role=status]")
+      .filter({ hasText: "Saved" })
+      .waitFor();
     await page.locator("fieldset").getByText("Emma Miller").click();
-    await page.getByText("Save member").click();
+    await page.getByText("Done").click();
     await page.locator(".card").filter({ hasText: "Test Child" }).waitFor();
     assert.equal(await page.locator(".card").count(), 9);
     await page.getByLabel("Edit profile").click();
     assert.equal(await relationship.inputValue(), "Child");
     await relationship.selectOption("Son");
-    await page.getByText("Save member").click();
+    await page
+      .locator("dialog [role=status]")
+      .filter({ hasText: "Saved" })
+      .waitFor();
     await page.reload();
     await page
       .locator(".card")

@@ -1,0 +1,77 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
+try {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(6500);
+  const user = {
+    id: "test",
+    email: "test@example.com",
+    email_confirmed_at: "2026-01-01",
+  };
+  await page.addInitScript(
+    (user) =>
+      localStorage.setItem(
+        "sb-mock-auth-token",
+        JSON.stringify({
+          user,
+          access_token: "mock",
+          refresh_token: "mock",
+          expires_at: Date.now() / 1000 + 3600,
+        }),
+      ),
+    user,
+  );
+  let row = {
+    version: 1,
+    body: {
+      members: [
+        {
+          id: "7",
+          name: "Test",
+          role: "You",
+          age: 21,
+          parents: [],
+          entries: [],
+        },
+      ],
+      tasks: [],
+    },
+  };
+  let fail = false;
+  await page.route("https://mock.supabase.co/**", async (route) => {
+    const req = route.request(),
+      url = new URL(req.url());
+    if (url.pathname.endsWith("/user")) return route.fulfill({ json: user });
+    if (!url.pathname.endsWith("/health_trees"))
+      return route.fulfill({ json: [] });
+    if (req.method() === "GET") return route.fulfill({ json: [row] });
+    if (fail)
+      return route.fulfill({
+        status: 400,
+        json: { message: "simulated failure" },
+      });
+    assert.equal(url.searchParams.get("version"), "eq." + row.version);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    row = req.postDataJSON();
+    return route.fulfill({ json: [{ version: row.version }] });
+  });
+  await page.goto("http://localhost:5193/#/prevention");
+  const boxes = page.getByRole("checkbox");
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  await boxes.nth(2).check();
+  await page.getByText("Saved", { exact: true }).waitFor();
+  assert.equal(row.body.tasks.length, 3);
+  fail = true;
+  await boxes.nth(3).check();
+  await page.getByRole("alert").waitFor();
+  assert.equal(row.body.tasks.length, 3);
+  fail = false;
+  await page.getByText("Retry", { exact: true }).click();
+  await page.getByText("Saved", { exact: true }).waitFor();
+  await page.reload();
+  await page.getByText(/4 of 4 completed/).waitFor();
+} finally {
+  await browser.close();
+}

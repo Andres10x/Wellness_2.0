@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, onUnmounted, watch } from "vue";
 import {
   HeartPulse,
   Network,
@@ -16,6 +17,38 @@ const links = [
   { url: "/records", icon: ClipboardList, title: "Health records" },
   { url: "/prevention", icon: ShieldCheck, title: "Preventive care" },
 ];
+
+const feedback = ref("");
+let timeout: number;
+watch(
+  () => [h.saving, h.saved],
+  () => {
+    clearTimeout(timeout);
+    feedback.value = h.saving
+      ? "Saving…"
+      : h.saved && !h.pending
+        ? "Saved"
+        : "";
+    if (!h.saving)
+      timeout = window.setTimeout(() => (feedback.value = ""), 1800);
+  },
+);
+function warn(e: BeforeUnloadEvent) {
+  if (h.pending) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+}
+function online() {
+  if (h.pending) void h.flush();
+}
+window.addEventListener("online", online);
+window.addEventListener("beforeunload", warn);
+onUnmounted(() => {
+  clearTimeout(timeout);
+  window.removeEventListener("online", online);
+  window.removeEventListener("beforeunload", warn);
+});
 </script>
 <template>
   <header class="flex items-center justify-between">
@@ -38,7 +71,14 @@ const links = [
       </button>
     </div>
   </header>
-  <div v-if="h.error" role="alert">{{ h.error }}</div>
+  <div
+    v-if="h.error || feedback"
+    class="fixed bottom-4 left-4 z-50 max-w-[90vw] rounded-lg bg-white px-4 py-2 shadow-lg"
+    :role="h.error ? 'alert' : 'status'"
+  >
+    {{ h.error || feedback }}
+    <button v-if="h.error && h.pending" @click="h.flush()">Retry</button>
+  </div>
   <main>
     <RouterView :key="route.path" /><button
       v-if="h.panel"

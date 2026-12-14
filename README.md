@@ -92,3 +92,8 @@ On a fresh checkout run `npm run build`, then `npx cap add android` and/or `npx 
 If a link opens localhost, correct both Supabase Authentication URL settings above. Try signing in first. For an unconfirmed account enter the email on the sign-in screen, select **Resend confirmation email**, and open only the newest link once.
 
 To test with simulated Auth, run `VITE_SUPABASE_URL=https://mock.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npx vite --base /Wellness_2.0/ --port 5191` and run `node tests/confirmation.mjs` in another terminal.
+
+### Autosave in the health app
+Valid member and record changes save after 450 ms of inactivity. Done, Escape and Close flush complete edits. Incomplete fields require correction or explicit discard. Dragging cards, resetting layout and changing checklist items also save. Signed-in users write to their private Supabase tree. The demo writes to browser storage. Wait for **Saved** before leaving. Failed changes remain in memory only. Retry before refreshing. If someone edited the tree elsewhere, preserve your edits separately and reload to resolve the version conflict.
+
+For the simulated slow-write and retry test, run the confirmation test server above on port 5193 without the base flag, then run `node tests/autosave.mjs`.

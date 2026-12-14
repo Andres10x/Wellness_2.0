@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, watch, onBeforeUnmount } from "vue";
+import { useRouter } from "vue-router";
 import { X } from "lucide-vue-next";
 import { useHealth, groups, catalog, type Entry } from "./data";
 const props = defineProps<{
@@ -84,16 +85,36 @@ const parents = ref<string[]>([]),
   detail = ref(existing?.detail ?? ""),
   known = ref(""),
   onset = ref<number>(),
-  ongoing = ref(""),
-  message = ref("");
-async function submit() {
-  if (
-    !name.value.trim() ||
-    (!props.record && !self && !choices.includes(role.value))
-  ) {
-    message.value = "Enter a name and any required relationship.";
-    return;
-  }
+  ongoing = ref("");
+const memberId = props.edit || props.record ? p.id : crypto.randomUUID();
+const form = ref<HTMLFormElement>();
+const incomplete = ref(false);
+const dirty = ref(false);
+const changed = ref(false);
+const closing = ref(false);
+let timer: number;
+function valid() {
+  return Boolean(
+    form.value?.checkValidity() &&
+    name.value.trim() &&
+    (props.record || self || choices.includes(role.value)),
+  );
+}
+watch(
+  [name, role, age, parents, group, detail, known, onset, ongoing],
+  () => {
+    dirty.value = true;
+    clearTimeout(timer);
+    incomplete.value = !valid();
+    if (!incomplete.value) timer = window.setTimeout(persist, 450);
+  },
+  { flush: "post" },
+);
+function persist() {
+  clearTimeout(timer);
+  if (!dirty.value || !valid()) return;
+  dirty.value = false;
+  changed.value = true;
   if (props.record) {
     const entries = [...p.entries];
     const condition = group.value === "Conditions" && !existing;
@@ -111,33 +132,69 @@ async function submit() {
       name: name.value,
       detail: notes,
     });
-    if (!(await h.update({ ...p, entries }))) {
-      message.value = h.error;
-      return;
-    }
+    void h.update({ ...p, entries });
   } else {
-    const id = props.edit ? p.id : crypto.randomUUID();
-    if (
-      !(await h.update({
-        id,
-        name: name.value,
-        age: age.value!,
-        role: role.value,
-        parents: props.edit ? p.parents : parents.value,
-        entries: props.edit ? p.entries : [],
-      }))
-    ) {
-      message.value = h.error;
-      return;
-    }
-    h.show(id);
+    void h.update({
+      id: memberId,
+      name: name.value,
+      age: age.value!,
+      role: role.value,
+      parents: props.edit ? p.parents : parents.value,
+      entries: props.edit ? p.entries : [],
+    });
   }
-  emit("close");
 }
+async function finish(discardIncomplete = false) {
+  if (closing.value) return;
+  if (
+    dirty.value &&
+    !valid() &&
+    !(
+      discardIncomplete &&
+      confirm("Discard incomplete changes? Previously saved edits will remain.")
+    )
+  )
+    return;
+  closing.value = true;
+  persist();
+  if (await h.flush()) {
+    if (changed.value && !props.record) h.show(memberId);
+    emit("close");
+  }
+  closing.value = false;
+}
+function leave() {
+  if (dirty.value && !valid()) return confirm("Discard incomplete changes?");
+  persist();
+  return h.flush();
+}
+const removeGuard = useRouter().beforeEach(leave);
+function warn(e: BeforeUnloadEvent) {
+  persist();
+  if (dirty.value || h.pending) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+}
+function hidden() {
+  if (document.hidden) persist();
+}
+window.addEventListener("beforeunload", warn);
+document.addEventListener("visibilitychange", hidden);
+onBeforeUnmount(() => {
+  removeGuard();
+  clearTimeout(timer);
+  window.removeEventListener("beforeunload", warn);
+  document.removeEventListener("visibilitychange", hidden);
+});
 </script>
 <template>
-  <dialog ref="dialog" aria-labelledby="dialogTitle" @cancel="emit('close')">
-    <form @submit.prevent="submit">
+  <dialog
+    ref="dialog"
+    aria-labelledby="dialogTitle"
+    @cancel.prevent="finish(true)"
+  >
+    <form :inert="closing" ref="form" @submit.prevent="finish()">
       <div class="flex justify-between items-center">
         <h2 id="dialogTitle">
           {{
@@ -150,7 +207,7 @@ async function submit() {
                 : "Add member"
           }}
         </h2>
-        <button type="button" aria-label="Close dialog" @click="emit('close')">
+        <button type="button" aria-label="Close dialog" @click="finish(true)">
           <X />
         </button>
       </div>
@@ -236,7 +293,10 @@ async function submit() {
         </p>
         <fieldset v-if="!edit">
           <legend>Parents in this tree (up to two)</legend>
-          <label class="choice" v-for="m in h.data.members" :key="m.id"
+          <label
+            class="choice"
+            v-for="m in h.data.members.filter((m) => m.id !== memberId)"
+            :key="m.id"
             ><input
               type="checkbox"
               :value="m.id"
@@ -246,9 +306,20 @@ async function submit() {
           >
         </fieldset>
       </template>
-      <p role="alert">{{ message }}</p>
-      <button class="primary w-full" :disabled="h.saving">
-        Save {{ record ? "record" : "member" }}
+      <p v-if="h.error" role="alert">{{ h.error }}</p>
+      <p v-else role="status">
+        {{
+          dirty && incomplete
+            ? "Complete the required fields to autosave."
+            : dirty || h.saving
+              ? "Saving…"
+              : changed
+                ? "Saved"
+                : "Changes save automatically."
+        }}
+      </p>
+      <button class="primary w-full">
+        {{ h.error && h.pending ? "Retry save" : "Done" }}
       </button>
     </form>
   </dialog>

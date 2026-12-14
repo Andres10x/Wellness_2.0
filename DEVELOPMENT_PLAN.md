@@ -33,3 +33,7 @@ Implemented opt-in Supabase Auth, private versioned trees and verified-email inv
 ## Email confirmation
 
 Implemented expired-link guidance and confirmation resend. Live email delivery and account setup still need verification.
+
+## Health app autosave
+
+Completed validated form autosave, layout persistence, sequential versioned saves, failure feedback and retry tests. Future work includes interactive conflict resolution.
