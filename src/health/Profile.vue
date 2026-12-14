@@ -14,6 +14,7 @@ import {
 } from "lucide-vue-next";
 import { groups, useHealth, portrait } from "./data";
 import Edit from "./Edit.vue";
+import { links } from "./connections";
 const h = useHealth(),
   person = computed(() => h.current),
   mode = ref(""),
@@ -50,6 +51,12 @@ function remove(i: number) {
         <Pencil />
       </button>
     </div>
+    <p
+      v-for="link in links.filter((l) => l.member === person.id)"
+      :key="link.id"
+    >
+      {{ link.state }} · {{ link.email }} · Records private
+    </p>
     <h3>Medical history</h3>
     <details v-for="(g, j) in groups" :key="g" :open="g === h.expanded">
       <summary>

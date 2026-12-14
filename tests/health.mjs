@@ -39,7 +39,7 @@ try {
     await page.getByText("Save record").click();
     await page.getByText("First recorded at age 22 · Past").waitFor();
     await page.reload();
-    await page.getByText("Health records").click();
+    await page.getByRole("link", { name: "Health records" }).click();
     await page.getByLabel("Search records").fill("eczema");
     assert.equal(await page.locator(".row").count(), 1);
     await page.getByText("Preventive care").click();

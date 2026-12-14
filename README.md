@@ -17,7 +17,23 @@ Open http://localhost:5173/ in a browser on the same machine. No credentials or 
 - Add a relative with up to two existing parents. Drag to arrange cards, pan the canvas, zoom or select **Auto layout** to restore generation positions. Manual positions are temporary.
 - Search the tree to highlight matching profiles. Browse **Health records** for the full search list. **Preventive care** groups repeated condition names and stores personal checklist progress.
 
-Edits stay in this browser's unencrypted localStorage under `kinwell.demo.v1`. To restore the fictional sample, remove only that key in browser developer tools and refresh. There is no multi-user synchronization. No external integrations run in this view.
+Edits stay in this browser's unencrypted localStorage under `kinwell.demo.v1`. To restore the fictional sample, remove only that key in browser developer tools and refresh. The local demo simulates three separate accounts within one browser. It provides no authentication or cross-device synchronization. Without Supabase settings this view runs entirely locally.
+
+## Family accounts and invitations
+
+With both Supabase variables blank, select **Demo links**. From Emma, choose Ethan Miller and ethan@example.com. Create an invitation, switch the demo account to Ethan, choose Emma Miller as the sender's profile in his tree and accept. Switch back to see the connected address. Anyone using this browser can switch fictional users. No email is delivered. The demo uses separate local trees and a shared fictional inbox on the same origin.
+
+### Enable verified accounts
+
+1. Use a dedicated Supabase project. Run supabase/migrations/20261214000000_households.sql once in its SQL editor. This migration is independent of the earlier studio migration.
+2. Enable email/password authentication and **Confirm email**. Disable anonymous sign-ins. Configure the Auth site URL and redirect allowlist for the deployment, including the trailing slash (https://andres10x.github.io/Wellness_2.0/). Configure an SMTP provider in Supabase Auth for confirmation messages to people outside your project team.
+3. For local development, set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local and restart Vite. For GitHub Pages, add both as Actions repository **variables** under Settings → Secrets and variables → Actions → Variables. Use the HTTPS project URL and sb_publishable_ key only. Never use secret or service role keys. Re-run the entire Pages workflow including the build.
+4. Register and verify two test accounts on separate browsers. Each account starts with a private tree. Add a profile for the other person in each tree. Open **Family links**, select the relative and enter their email. Create the invitation and use the mail app link to send an optional notice yourself. The recipient signs in with the invited address, opens **Family links**, picks the matching local profile and accepts. Open the panel or refresh it to fetch changes.
+5. Check both directions, decline, cancellation and disconnection. Pending requests expire in seven days. An invitation reveals the sender's verified email to the recipient. Connections are pairwise. They never grant access to another person's tree or records. Sign out from Family links. Demo data is never imported into accounts.
+
+Use fictional health data only. GitHub Pages shares an origin with other projects on the same host. For any sensitive deployment use an isolated domain, review authentication and session storage, add abuse controls and complete a security and regulatory assessment.
+
+Run node tests/accounts.mjs against the demo server. To run the mocked authentication test, start a separate server with VITE_SUPABASE_URL=https://kinwell.invalid VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npx vite --port 5188, then run node tests/account-api.mjs. The mock intercepts requests locally. npm test includes simulated PostgreSQL access checks.
 
 ## Verification and architecture
 

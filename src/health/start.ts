@@ -5,7 +5,7 @@ import "@fontsource-variable/inter";
 import "@vue-flow/core/dist/style.css";
 import "@vue-flow/core/dist/theme-default.css";
 import "./theme.css";
-import Home from "./Home.vue";
+import Account from "./Account.vue";
 import Tree from "./Tree.vue";
 import Records from "./Records.vue";
 const router = createRouter({
@@ -17,4 +17,4 @@ const router = createRouter({
     { path: "/:rest(.*)", redirect: "/" },
   ],
 });
-createApp(Home).use(createPinia()).use(router).mount("#app");
+createApp(Account).use(createPinia()).use(router).mount("#app");

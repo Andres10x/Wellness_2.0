@@ -4,10 +4,10 @@ import {
   Network,
   ClipboardList,
   ShieldCheck,
-  FlaskConical,
 } from "lucide-vue-next";
 import { portrait, useHealth } from "./data";
 import Profile from "./Profile.vue";
+import Connections from "./Connections.vue";
 import { useRoute } from "vue-router";
 const h = useHealth(),
   route = useRoute();
@@ -30,8 +30,8 @@ const links = [
       >
     </nav>
     <div class="flex items-center gap-4">
-      <small class="demo"><FlaskConical />Fictional demo</small
-      ><button class="account" aria-label="My profile" @click="h.show('7')">
+      <Connections />
+      <button class="account" aria-label="My profile" @click="h.show('7')">
         <img :src="portrait('7')" alt="" />{{
           h.data.members.find((m) => m.id === "7")?.name
         }}

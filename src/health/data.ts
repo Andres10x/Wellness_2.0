@@ -1,3 +1,5 @@
+import { cloud, owner } from "../cloud";
+import { demo, demos } from "./connections";
 import { createAvatar } from "@dicebear/core";
 import * as personas from "@dicebear/personas";
 import { defineStore } from "pinia";
@@ -117,6 +119,10 @@ const colors = [
 ];
 const cache = new Map<string, string>();
 export function portrait(id: string) {
+  if (!cloud && demo === demos[1])
+    id = id === "7" ? "8" : id === "8" ? "7" : id;
+  if (!cloud && demo === demos[2])
+    id = id === "7" ? "6" : id === "5" ? "7" : id;
   const i = Number(id) - 1;
   if (!cache.has(id))
     cache.set(
@@ -139,17 +145,49 @@ const schema = z.object({
   members: z.array(member).min(1),
   tasks: z.array(z.string()),
 });
-const key = "kinwell.demo.v1";
+const key = "kinwell.demo.v1" + (demo === demos[0] ? "" : "." + demo);
+function demoSeed() {
+  if (demo === demos[1])
+    return [
+      make("6", "Laura Miller", "Mother", 53, []),
+      make("7", "Ethan Miller", "You", 25, ["6"]),
+      make("8", "Emma Miller", "Sister", 29, ["6"]),
+    ];
+  if (demo === demos[2])
+    return [
+      make("7", "Laura Miller", "You", 53, []),
+      make("5", "Emma Miller", "Daughter", 29, ["7"]),
+      make("8", "Ethan Miller", "Son", 25, ["7"]),
+    ];
+  return structuredClone(seed);
+}
 export const useHealth = defineStore("health", () => {
   const error = ref("");
+  let version = 0;
+  const saving = ref(false);
+  async function load() {
+    if (!cloud) return false;
+    const { data: row } = await cloud
+      .from("health_trees")
+      .select("body,version")
+      .eq("owner", owner.value)
+      .maybeSingle()
+      .throwOnError();
+    if (!row) return false;
+    data.value = schema.parse(row.body);
+    version = row.version;
+    return true;
+  }
   function read() {
+    if (cloud) return { members: [] as Member[], tasks: [] as string[] };
+
     try {
       const raw = localStorage.getItem(key);
       if (raw) return schema.parse(JSON.parse(raw));
     } catch {
       error.value = "Local data unavailable. Showing sample records.";
     }
-    return { members: structuredClone(seed), tasks: [] as string[] };
+    return { members: demoSeed(), tasks: [] as string[] };
   }
   const data = ref(read()),
     selected = ref("7"),
@@ -158,16 +196,39 @@ export const useHealth = defineStore("health", () => {
   const current = computed(() =>
     data.value.members.find((p) => p.id === selected.value)!,
   );
-  function save(next: z.infer<typeof schema>) {
+  async function save(next: z.infer<typeof schema>) {
+    if (saving.value) return false;
+    saving.value = true;
     try {
       const clean = schema.parse(next);
-      localStorage.setItem(key, JSON.stringify(clean));
+      if (cloud) {
+        const table = cloud.from("health_trees");
+        const payload = { body: clean, version: version + 1 };
+        const query = version
+          ? table
+              .update(payload)
+              .eq("owner", owner.value)
+              .eq("version", version)
+          : table.insert({ ...payload, owner: owner.value });
+        const { data: row } = await query
+          .select("version")
+          .maybeSingle()
+          .throwOnError();
+        if (!row) {
+          error.value = "Saved elsewhere. Refresh before editing.";
+          return false;
+        }
+        version = row.version;
+      } else localStorage.setItem(key, JSON.stringify(clean));
       data.value = clean;
       error.value = "";
       return true;
     } catch {
-      error.value = "Could not save. Check your input and browser storage.";
+      error.value =
+        "Could not save. Check the form and your connection or storage.";
       return false;
+    } finally {
+      saving.value = false;
     }
   }
   function update(p: Member) {
@@ -193,6 +254,8 @@ export const useHealth = defineStore("health", () => {
     show,
     update,
     save,
+    load,
+    saving,
     error,
   };
 });

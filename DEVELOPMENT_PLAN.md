@@ -25,3 +25,7 @@ Implemented in src/health
 
 - Add scoped, revocable Apple Health and wearable adapters, mapping source, units and timestamps to observations.
 - Validate FHIR profiles and exchange consent before exchange. Isolate MCP tools behind explicit authorization and use source-linked, human-reviewed AI summaries. Keep all integrations off by default.
+
+## Account linking update
+
+Implemented opt-in Supabase Auth, private versioned trees and verified-email invitations with explicit acceptance and revocation. Browser simulation and embedded PostgreSQL tests cover the main flows. Live confirmation email delivery and cross-device validation require a configured project. Automated invitation delivery, fine-grained medical record sharing, shared family graphs and consent auditing remain future work.

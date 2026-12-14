@@ -86,7 +86,7 @@ const parents = ref<string[]>([]),
   onset = ref<number>(),
   ongoing = ref(""),
   message = ref("");
-function submit() {
+async function submit() {
   if (
     !name.value.trim() ||
     (!props.record && !self && !choices.includes(role.value))
@@ -111,21 +111,21 @@ function submit() {
       name: name.value,
       detail: notes,
     });
-    if (!h.update({ ...p, entries })) {
+    if (!(await h.update({ ...p, entries }))) {
       message.value = h.error;
       return;
     }
   } else {
     const id = props.edit ? p.id : crypto.randomUUID();
     if (
-      !h.update({
+      !(await h.update({
         id,
         name: name.value,
         age: age.value!,
         role: role.value,
         parents: props.edit ? p.parents : parents.value,
         entries: props.edit ? p.entries : [],
-      })
+      }))
     ) {
       message.value = h.error;
       return;
@@ -247,7 +247,7 @@ function submit() {
         </fieldset>
       </template>
       <p role="alert">{{ message }}</p>
-      <button class="primary w-full">
+      <button class="primary w-full" :disabled="h.saving">
         Save {{ record ? "record" : "member" }}
       </button>
     </form>
