@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
+import AvatarPicker from "./AvatarPicker.vue";
 import { X } from "lucide-vue-next";
 import { useHealth, groups, catalog, type Entry } from "./data";
 const props = defineProps<{
@@ -91,6 +92,8 @@ const form = ref<HTMLFormElement>();
 const incomplete = ref(false);
 const dirty = ref(false);
 const changed = ref(false);
+const avatar = ref(props.edit ? p.avatar : undefined);
+const preparing = ref(false);
 const closing = ref(false);
 let timer: number;
 function valid() {
@@ -101,7 +104,7 @@ function valid() {
   );
 }
 watch(
-  [name, role, age, parents, group, detail, known, onset, ongoing],
+  [avatar, name, role, age, parents, group, detail, known, onset, ongoing],
   () => {
     dirty.value = true;
     clearTimeout(timer);
@@ -136,6 +139,7 @@ function persist() {
   } else {
     void h.update({
       id: memberId,
+      avatar: avatar.value,
       name: name.value,
       age: age.value!,
       role: role.value,
@@ -145,7 +149,7 @@ function persist() {
   }
 }
 async function finish(discardIncomplete = false) {
-  if (closing.value) return;
+  if (closing.value || preparing.value) return;
   if (
     dirty.value &&
     !valid() &&
@@ -164,6 +168,7 @@ async function finish(discardIncomplete = false) {
   closing.value = false;
 }
 function leave() {
+  if (preparing.value) return false;
   if (dirty.value && !valid()) return confirm("Discard incomplete changes?");
   persist();
   return h.flush();
@@ -260,6 +265,12 @@ onBeforeUnmount(() => {
         </label>
       </template>
       <template v-else>
+        <AvatarPicker
+          v-if="edit"
+          :id="memberId"
+          v-model="avatar"
+          v-model:busy="preparing"
+        />
         <label>Full name<input v-model="name" required maxlength="45" /></label>
         <label
           >Age<input
@@ -318,7 +329,7 @@ onBeforeUnmount(() => {
                 : "Changes save automatically."
         }}
       </p>
-      <button class="primary w-full">
+      <button :disabled="preparing" class="primary w-full">
         {{ h.error && h.pending ? "Retry save" : "Done" }}
       </button>
     </form>

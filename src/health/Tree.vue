@@ -143,7 +143,9 @@ function matches(p: Member) {
             @click="h.show(id)"
           >
             <Handle type="target" :position="Position.Top" />
-            <img :src="portrait(id)" alt="" /><b>{{ get(id).name }}</b
+            <img :src="portrait(id, get(id).avatar)" alt="" /><b>{{
+              get(id).name
+            }}</b
             ><span>{{ get(id).role }} · {{ get(id).age }}</span>
             <small
               ><span class="dot" />{{ count(get(id)) || "No" }} condition{{

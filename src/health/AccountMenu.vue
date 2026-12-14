@@ -56,7 +56,10 @@ async function logout() {
       :aria-expanded="cloud ? open : undefined"
       @click="cloud ? (open = !open) : profile()"
     >
-      <img :src="portrait('7')" alt="" />
+      <img
+        :src="portrait('7', h.data.members.find((m) => m.id === '7')?.avatar)"
+        alt=""
+      />
       <span class="truncate max-w-48">{{
         h.data.members.find((m) => m.id === "7")?.name
       }}</span>

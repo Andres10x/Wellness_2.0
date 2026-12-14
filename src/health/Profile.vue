@@ -42,7 +42,7 @@ function remove(i: number) {
       </button>
     </div>
     <div class="identity">
-      <img :src="portrait(person.id)" alt="" />
+      <img :src="portrait(person.id, person.avatar)" alt="" />
       <div>
         <h2>{{ person.name }}</h2>
         <p>{{ person.role }} · {{ person.age }} years old</p>

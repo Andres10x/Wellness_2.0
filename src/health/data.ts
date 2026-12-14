@@ -41,6 +41,15 @@ const entry = z.object({
 });
 export type Entry = z.infer<typeof entry>;
 const member = z.object({
+  avatar: z
+    .union([
+      z.number().int().min(1).max(8),
+      z
+        .string()
+        .max(40000)
+        .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/),
+    ])
+    .optional(),
   id: z.string(),
   name: z.string().trim().min(1).max(45),
   age: z.number().int().min(0).max(120),
@@ -118,7 +127,24 @@ const colors = [
   "e9e6ff",
 ];
 const cache = new Map<string, string>();
-export function portrait(id: string) {
+export function portrait(id: string, avatar?: Member["avatar"]) {
+  if (typeof avatar === "string") return avatar;
+  if (avatar) {
+    const key = "preset-" + avatar;
+    if (!cache.has(key))
+      cache.set(
+        key,
+        createAvatar(personas, {
+          seed: key,
+          hair: [hair[avatar - 1]],
+          skinColor: [["f5d0ad", "b97850", "eab48b", "77472f"][avatar % 4]],
+          backgroundColor: [colors[avatar - 1]],
+          clothingColor: ["31887c", "517da7", "785da9"],
+          facialHairProbability: 0,
+        }).toDataUri(),
+      );
+    return cache.get(key)!;
+  }
   if (!cloud && demo === demos[1])
     id = id === "7" ? "8" : id === "8" ? "7" : id;
   if (!cloud && demo === demos[2])

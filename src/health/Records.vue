@@ -51,7 +51,7 @@ const rows = computed(() =>
         :key="i"
         @click="h.show(m.id, e.group)"
       >
-        <img :src="portrait(m.id)" alt="" />
+        <img :src="portrait(m.id, m.avatar)" alt="" />
         <div>
           {{ m.name }}
           <p>{{ e.group }}</p>

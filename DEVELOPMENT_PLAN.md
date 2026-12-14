@@ -37,3 +37,7 @@ Implemented expired-link guidance and confirmation resend. Live email delivery a
 ## Health app autosave
 
 Completed validated form autosave, layout persistence, sequential versioned saves, failure feedback and retry tests. Future work includes interactive conflict resolution.
+
+## Profile pictures
+
+Implemented illustrated avatars, photo thumbnails, reset and persistence tests. Consider private object storage for larger trees.

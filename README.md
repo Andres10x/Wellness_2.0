@@ -97,3 +97,6 @@ To test with simulated Auth, run `VITE_SUPABASE_URL=https://mock.supabase.co VIT
 Valid member and record changes save after 450 ms of inactivity. Done, Escape and Close flush complete edits. Incomplete fields require correction or explicit discard. Dragging cards, resetting layout and changing checklist items also save. Signed-in users write to their private Supabase tree. The demo writes to browser storage. Wait for **Saved** before leaving. Failed changes remain in memory only. Retry before refreshing. If someone edited the tree elsewhere, preserve your edits separately and reload to resolve the version conflict.
 
 For the simulated slow-write and retry test, run the confirmation test server above on port 5193 without the base flag, then run `node tests/autosave.mjs`.
+
+### Profile pictures
+Open a member’s profile, select Edit profile and choose an illustration or upload a JPG, PNG or WebP up to 10 MB. Reset restores the original illustration. Use fictional images only. The browser center-crops and re-encodes the image as a 160 × 160 JPEG. Only the thumbnail is saved in the tree, which has a shared 1 MiB database limit. Family links do not share pictures. Run `node tests/avatar.mjs` against the local demo.
