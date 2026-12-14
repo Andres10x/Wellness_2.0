@@ -31,15 +31,21 @@ jobs:
           node --input-type=module <<'JS'
           import {appendFileSync} from 'node:fs'
           const PROJECT = process.env.PROJECT.trim().replace(/^(?:VITE_)?SUPABASE_URL\s*=/,'').replace(/\s/g,'')
-          const PUBLIC_KEY = process.env.PUBLIC_KEY.trim().replace(/^(?:VITE_)?SUPABASE_PUBLISHABLE_KEY\s*=/,'').trim()
+          const PUBLIC_KEY = process.env.PUBLIC_KEY.trim().replace(/^(?:VITE_)?SUPABASE_PUBLISHABLE_KEY\s*=/,'')
+            .trim().replace(/^(['"])(.*)\1$/s,'$2').replace(/\s/g,'')
           function fail(message) {
             console.error('::error::'+message)
             process.exit(1)
           }
           if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/.test(PROJECT))
             fail('VITE_SUPABASE_URL is '+(PROJECT?'malformed':'missing'))
-          if (!/^sb_publishable_[\w-]+$/.test(PUBLIC_KEY))
-            fail('VITE_SUPABASE_PUBLISHABLE_KEY is '+(PUBLIC_KEY?'malformed':'missing'))
+          if (!PUBLIC_KEY) fail('Missing VITE_SUPABASE_PUBLISHABLE_KEY')
+          if (!PUBLIC_KEY.startsWith('sb_publishable_'))
+            fail('Expected a publishable key starting with sb_publishable_')
+          if (/…|\.\.\./.test(PUBLIC_KEY))
+            fail('Key appears truncated. Use the Supabase copy icon.')
+          if (!/^sb_publishable_[\w.-]+$/.test(PUBLIC_KEY))
+            fail('Unexpected characters in publishable key. Copy only the key value.')
           const res = await fetch(new URL('/auth/v1/settings', PROJECT), {
             headers: { apikey: PUBLIC_KEY }, redirect: 'error', signal: AbortSignal.timeout(20000)
           })
