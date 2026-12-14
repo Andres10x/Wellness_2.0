@@ -6,7 +6,8 @@ import {
   ClipboardList,
   ShieldCheck,
 } from "lucide-vue-next";
-import { portrait, useHealth } from "./data";
+import AccountMenu from "./AccountMenu.vue";
+import { useHealth } from "./data";
 import Profile from "./Profile.vue";
 import Connections from "./Connections.vue";
 import { useRoute } from "vue-router";
@@ -64,11 +65,7 @@ onUnmounted(() => {
     </nav>
     <div class="flex items-center gap-4">
       <Connections />
-      <button class="account" aria-label="My profile" @click="h.show('7')">
-        <img :src="portrait('7')" alt="" />{{
-          h.data.members.find((m) => m.id === "7")?.name
-        }}
-      </button>
+      <AccountMenu />
     </div>
   </header>
   <div

@@ -11,6 +11,7 @@ try {
   };
   await page.addInitScript(
     (user) =>
+      !sessionStorage.getItem("signedOut") &&
       localStorage.setItem(
         "sb-mock-auth-token",
         JSON.stringify({
@@ -72,6 +73,22 @@ try {
   await page.getByText("Saved", { exact: true }).waitFor();
   await page.reload();
   await page.getByText(/4 of 4 completed/).waitFor();
+  const menu = page.getByRole("button", { name: "Account menu" });
+  const logout = page.getByRole("button", { name: "Log out" });
+  await menu.click();
+  await logout.waitFor();
+  await page.keyboard.press("Escape");
+  await logout.waitFor({ state: "hidden" });
+  await menu.click();
+  await page.locator(".brand").click();
+  await logout.waitFor({ state: "hidden" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => sessionStorage.setItem("signedOut", "1"));
+  await boxes.nth(0).uncheck();
+  await menu.click();
+  await logout.click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
+  assert.equal(row.body.tasks.length, 3);
 } finally {
   await browser.close();
 }
