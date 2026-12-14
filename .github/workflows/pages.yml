@@ -29,28 +29,32 @@ jobs:
           PUBLIC_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           node --input-type=module <<'JS'
-          const { PROJECT, PUBLIC_KEY } = process.env
-          if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test(PROJECT) ||
-              !/^sb_publishable_[\w-]+$/.test(PUBLIC_KEY)) {
-            console.error('::error::Check the project URL and publishable key for missing values, prefixes or spaces')
+          import {appendFileSync} from 'node:fs'
+          const PROJECT = process.env.PROJECT.trim().replace(/^(?:VITE_)?SUPABASE_URL\s*=/,'').replace(/\s/g,'')
+          const PUBLIC_KEY = process.env.PUBLIC_KEY.trim().replace(/^(?:VITE_)?SUPABASE_PUBLISHABLE_KEY\s*=/,'').trim()
+          function fail(message) {
+            console.error('::error::'+message)
             process.exit(1)
           }
+          if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/.test(PROJECT))
+            fail('VITE_SUPABASE_URL is '+(PROJECT?'malformed':'missing'))
+          if (!/^sb_publishable_[\w-]+$/.test(PUBLIC_KEY))
+            fail('VITE_SUPABASE_PUBLISHABLE_KEY is '+(PUBLIC_KEY?'malformed':'missing'))
           const res = await fetch(new URL('/auth/v1/settings', PROJECT), {
             headers: { apikey: PUBLIC_KEY }, redirect: 'error', signal: AbortSignal.timeout(20000)
           })
-          if (!res.ok) throw Error('Supabase Auth returned HTTP ' + res.status)
+          if (!res.ok) fail('Supabase Auth returned HTTP ' + res.status)
           const settings = await res.json()
-          if (!settings.external?.email || settings.disable_signup || settings.mailer_autoconfirm !== false)
-            throw Error('Enable email sign-up and email confirmation in Supabase')
+          if (!settings.external?.email) fail('Enable Supabase email provider')
+          if (settings.disable_signup) fail('Enable Supabase signups')
+          if (settings.mailer_autoconfirm !== false) fail('Enable Supabase Confirm email')
+          appendFileSync(process.env.GITHUB_ENV, 'VITE_SUPABASE_URL='+PROJECT+'\nVITE_SUPABASE_PUBLISHABLE_KEY='+PUBLIC_KEY+'\n')
           JS
       - name: Build Pages site
         id: bundle
         run: |
           npm run build:pages
           echo "entry=$(basename dist/assets/index-*.js)" >> "$GITHUB_OUTPUT"
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
