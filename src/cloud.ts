@@ -4,6 +4,11 @@ const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } =
   import.meta.env;
 if (Boolean(url) !== Boolean(key))
   throw Error("Incomplete Supabase configuration");
+export const expiredLink =
+  new URLSearchParams(location.hash.slice(1)).get("error_code") ===
+  "otp_expired";
+if (expiredLink)
+  history.replaceState(history.state, "", location.pathname + location.search);
 export const cloud = url ? createClient(url, key) : null;
 export const owner = ref("");
 export const ready = ref(!cloud);

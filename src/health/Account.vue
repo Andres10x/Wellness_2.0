@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import Home from "./Home.vue";
-import { cloud, ready, owner } from "../cloud";
+import { cloud, ready, owner, expiredLink } from "../cloud";
 import { email, sync } from "./connections";
 import { useHealth } from "./data";
 const h = useHealth();
@@ -10,7 +10,11 @@ const loaded = ref(false),
   busy = ref(false);
 const login = ref(""),
   password = ref(""),
-  message = ref(""),
+  message = ref(
+    expiredLink
+      ? "This confirmation link expired or was already used. Try signing in or request a new email."
+      : "",
+  ),
   register = ref(false),
   name = ref(""),
   age = ref<number>();
@@ -40,6 +44,28 @@ watch(
   },
   { immediate: true },
 );
+const emailRedirectTo = new URL(import.meta.env.BASE_URL, location.origin).href;
+const emailField = ref<HTMLInputElement>();
+async function resend() {
+  if (!cloud || busy.value || !emailField.value?.reportValidity()) return;
+  busy.value = true;
+  message.value = "";
+  try {
+    const { error } = await cloud.auth.resend({
+      type: "signup",
+      email: login.value.trim(),
+      options: { emailRedirectTo },
+    });
+    if (error) throw error;
+    message.value =
+      "If your account needs confirmation, open the newest email link once. Already confirmed? Sign in.";
+  } catch {
+    message.value =
+      "Could not resend. Check your email address and wait a minute before trying again.";
+  } finally {
+    busy.value = false;
+  }
+}
 async function submit() {
   if (!cloud || busy.value) return;
   busy.value = true;
@@ -72,9 +98,14 @@ async function submit() {
     const result = register.value
       ? await cloud.auth.signUp({
           ...credentials,
-          options: { emailRedirectTo: location.origin + location.pathname },
+          options: { emailRedirectTo },
         })
       : await cloud.auth.signInWithPassword(credentials);
+    if (result.error?.code === "email_not_confirmed") {
+      message.value =
+        "Confirm your email first. You can request a new confirmation.";
+      return;
+    }
     if (result.error) throw result.error;
     if (register.value && !result.data.session) {
       message.value = "Check your inbox to confirm your email, then sign in.";
@@ -115,7 +146,12 @@ async function submit() {
     >
     <template v-else-if="!owner">
       <label
-        >Email<input type="email" autocomplete="email" required v-model="login"
+        >Email<input
+          ref="emailField"
+          type="email"
+          autocomplete="email"
+          required
+          v-model="login"
       /></label>
       <label
         >Password<input
@@ -128,7 +164,24 @@ async function submit() {
       <button class="primary w-full" :disabled="busy">
         {{ register ? "Create account" : "Sign in" }}
       </button>
-      <button type="button" class="w-full" @click="register = !register">
+      <button
+        v-if="!register"
+        type="button"
+        class="w-full"
+        :disabled="busy"
+        @click="resend"
+      >
+        Resend confirmation email
+      </button>
+      <button
+        type="button"
+        class="w-full"
+        :disabled="busy"
+        @click="
+          register = !register;
+          message = '';
+        "
+      >
         {{ register ? "Already registered? Sign in" : "Create an account" }}
       </button>
     </template>

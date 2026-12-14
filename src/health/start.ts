@@ -8,13 +8,19 @@ import "./theme.css";
 import Account from "./Account.vue";
 import Tree from "./Tree.vue";
 import Records from "./Records.vue";
-const router = createRouter({
-  history: createWebHashHistory(),
-  routes: [
-    { path: "/", component: Tree },
-    { path: "/records", component: Records },
-    { path: "/prevention", component: Records },
-    { path: "/:rest(.*)", redirect: "/" },
-  ],
-});
-createApp(Account).use(createPinia()).use(router).mount("#app");
+import { cloud } from "../cloud";
+// Let Supabase consume the confirmation fragment before hash routing starts.
+async function start() {
+  await cloud?.auth.getSession();
+  const router = createRouter({
+    history: createWebHashHistory(),
+    routes: [
+      { path: "/", component: Tree },
+      { path: "/records", component: Records },
+      { path: "/prevention", component: Records },
+      { path: "/:rest(.*)", redirect: "/" },
+    ],
+  });
+  createApp(Account).use(createPinia()).use(router).mount("#app");
+}
+void start();

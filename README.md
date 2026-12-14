@@ -87,3 +87,8 @@ For MCP configure a stdio client with command `node` and the absolute path to se
 ## Mobile
 
 On a fresh checkout run `npm run build`, then `npx cap add android` and/or `npx cap add ios` once. Native projects are generated and ignored. Run `npm run mobile` to rebuild and sync. Use Android Studio with Android SDK or Xcode on macOS for device testing and signing. Replace the placeholder app ID in capacitor.config.ts before generation for release. Without Supabase the native demo offers only the family view because SQLite workflows require the desktop server.
+
+### Email confirmation recovery
+If a link opens localhost, correct both Supabase Authentication URL settings above. Try signing in first. For an unconfirmed account enter the email on the sign-in screen, select **Resend confirmation email**, and open only the newest link once.
+
+To test with simulated Auth, run `VITE_SUPABASE_URL=https://mock.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npx vite --base /Wellness_2.0/ --port 5191` and run `node tests/confirmation.mjs` in another terminal.

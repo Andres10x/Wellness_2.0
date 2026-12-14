@@ -29,3 +29,7 @@ Implemented in src/health
 ## Account linking update
 
 Implemented opt-in Supabase Auth, private versioned trees and verified-email invitations with explicit acceptance and revocation. Browser simulation and embedded PostgreSQL tests cover the main flows. Live confirmation email delivery and cross-device validation require a configured project. Automated invitation delivery, fine-grained medical record sharing, shared family graphs and consent auditing remain future work.
+
+## Email confirmation
+
+Implemented expired-link guidance and confirmation resend. Live email delivery and account setup still need verification.
