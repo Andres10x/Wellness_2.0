@@ -279,17 +279,18 @@ function matches(p: Member) {
             v-if="get(id)"
             class="card"
             :style="{ background: cardColours.get(id) }"
-            :class="{ picked: id === h.selected, dim: !matches(get(id)) }"
+            :class="{
+              picked: id === h.selected,
+              dim: !matches(get(id)),
+              deceased: get(id).lifeStatus === 'Deceased',
+            }"
             @click.stop="select(id)"
           >
             <div class="member-photo">
               <img :src="portrait(id, get(id).avatar)" alt="" />
-              <span
-                v-if="get(id).lifeStatus"
-                class="life-status"
-                :class="{ deceased: get(id).lifeStatus === 'Deceased' }"
-                >{{ get(id).lifeStatus }}</span
-              >
+              <span v-if="get(id).lifeStatus" class="life-status">{{
+                get(id).lifeStatus
+              }}</span>
             </div>
             <b>{{ get(id).name }}</b><span
               >{{ get(id).role }} · {{ ageOf(get(id)) ?? "Age unknown" }}</span

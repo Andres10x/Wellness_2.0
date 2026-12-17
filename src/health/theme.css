@@ -212,7 +212,10 @@ textarea,
   font-weight: 650;
   line-height: 1.3;
 }
-.life-status.deceased {
+.card.deceased:not(.dim) {
+  opacity: 0.8;
+}
+.card.deceased .life-status {
   background: #475569;
   color: white;
 }

@@ -22,6 +22,9 @@ try {
     const parent = page.locator(".card").filter({ hasText: "David Miller" });
     const colour = (card) =>
       card.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const opacity = (card) =>
+      card.evaluate((el) => getComputedStyle(el).opacity);
+    assert.equal(await opacity(you), "1");
     const familyColour = await colour(you);
     assert.notEqual(familyColour, "rgb(255, 255, 255)");
     assert.equal(await colour(parent), familyColour);
@@ -191,7 +194,13 @@ try {
     assert.ok((await child.boundingBox()).y < (await you.boundingBox()).y);
     assert.ok((await parent.boundingBox()).y > (await you.boundingBox()).y);
     assert.equal(await child.locator(".life-status").innerText(), "Deceased");
+    assert.equal(await opacity(child), "0.8");
     if (width === 1440) {
+      const search = page.getByLabel("Search family or condition");
+      await search.fill("Emma Miller");
+      assert.equal(await opacity(child), "0.33");
+      await search.clear();
+      assert.equal(await opacity(child), "0.8");
       await page.getByRole("link", { name: "Health records" }).click();
       await page.getByLabel("Search records").fill("coronary");
       await page
@@ -232,6 +241,7 @@ try {
     assert.equal(await page.getByLabel("Dad’s name").inputValue(), "8");
     await page.getByText("Done").click();
     await child.getByText("Alive").waitFor();
+    assert.equal(await opacity(child), "1");
     assert.equal(await colour(child), clarkColour);
     assert.ok(
       await page.evaluate(() => {
