@@ -128,7 +128,7 @@ function arrange() {
       id: JSON.stringify([source, target]),
       source,
       target,
-      type: indirect ? "default" : "smoothstep",
+      type: "default", // Vue Flow cubic Bézier curves for all family links.
       class: indirect ? "relative-link" : "parent-link",
       selectable: false,
       deletable: false,

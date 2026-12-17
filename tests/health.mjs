@@ -50,6 +50,7 @@ try {
           paths.every(
             (p) =>
               p.getTotalLength() > 0 &&
+              p.getAttribute("d")?.includes("C") &&
               getComputedStyle(p).stroke !== "none" &&
               parseFloat(getComputedStyle(p).strokeWidth) >= 2,
           ),
