@@ -26,11 +26,11 @@ With both Supabase variables blank, select **Demo links**. From Emma, choose Eth
 
 ### Enable verified accounts
 
-1. Use a dedicated Supabase project. Run supabase/migrations/20261214000000_households.sql once in its SQL editor. This migration is independent of the earlier studio migration.
+1. Use a dedicated Supabase project. Run supabase/migrations/20261214000000_households.sql once in its SQL editor. Then apply `supabase/migrations/20261220000000_family_access.sql` before deploying the updated Family links client. Both migrations are independent of the studio migration.
 2. Enable email/password authentication and **Confirm email**. Disable anonymous sign-ins. Configure the Auth site URL and redirect allowlist for the deployment, including the trailing slash (https://andres10x.github.io/Wellness_2.0/). Configure an SMTP provider in Supabase Auth for confirmation messages to people outside your project team.
 3. For local development, set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local and restart Vite. For GitHub Pages, add both as Actions repository **variables** under Settings → Secrets and variables → Actions → Variables. Use the HTTPS project URL and sb_publishable_ key only. Never use secret or service role keys. Re-run the entire Pages workflow including the build.
 4. Register and verify two test accounts on separate browsers. Each account starts with a private tree. Add a profile for the other person in each tree. Open **Family links**, select the relative and enter their email. Create the invitation and use the mail app link to send an optional notice yourself. The recipient signs in with the invited address, opens **Family links**, picks the matching local profile or creates one with **Add member to accept**, then selects **Accept invitation**. Open the panel or refresh it to fetch changes.
-5. Check both directions, decline, cancellation and disconnection. Pending requests expire in seven days. An invitation reveals the sender's verified email to the recipient. Connections are pairwise. They never grant access to another person's tree or records. Sign out from Family links. Demo data is never imported into accounts.
+5. Check both directions, decline, cancellation and disconnection. Pending requests expire in seven days. An invitation reveals the sender's verified email to the recipient. Connections are pairwise. They default to Private. The sender can grant access to specific profiles or the entire tree. Sign out from Family links. Demo data is never imported into accounts.
 
 Use fictional health data only. GitHub Pages shares an origin with other projects on the same host. For any sensitive deployment use an isolated domain, review authentication and session storage, add abuse controls and complete a security and regulatory assessment.
 
@@ -124,3 +124,20 @@ Open **My profile** from the account menu. Edit the existing name, date of birth
 Run the native setup above and use `npm run mobile`. The sync hook adds the read purpose and HealthKit entitlement to fresh iOS projects and removes unrelated Android plugin permissions. In Xcode verify the signing team, provisioned app ID and HealthKit capability, including for custom entitlement files. Inspect the merged Android manifest for READ_STEPS and READ_SLEEP only among health permissions. Test denied, partial and granted access on test devices before distributing. Review the prototype privacy notice and complete clinical data privacy and regulatory review before any real use.
 
 Run `node tests/habits.mjs` against the demo server. It covers simulated native responses and the web flow. The mocked account test uses `VITE_SUPABASE_URL=https://mock.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npx vite --port 5193` and `node tests/autosave.mjs`.
+
+### Family link access
+
+The sender owns their tree. Access is one-way. Existing links and new invitations default to **Private** (email only). In Family links, set the access level when inviting someone or choose **Manage access** on a pending or accepted invitation. The recipient can open **View shared profiles** after accepting. Sharing does not merge trees.
+
+| Level | Permitted actions |
+| --- | --- |
+| Family member | View and rename the profile linked to this invitation only |
+| Viewer | View shared names, relationship labels and parent links between visible members |
+| Editor | Viewer permissions plus changing names |
+| Administrator | Editor permissions plus editing relationship labels except the owner's role |
+
+Viewer, Editor and Administrator support **Selected family members** or **Entire family tree**, including future members. Medical record names, categories and notes require a separate opt-in. This includes future entries. Viewers can read them. Other non-private levels can also add entries and update names and notes. The grant excludes document references, profile dates, avatars, cause of death, wearable data and tasks. Free text can itself contain sensitive information. Use fictional records only. Only the owner controls access, parent assignments, profile creation and deletion. Set **Private** to revoke sharing without disconnecting.
+
+Supabase checks the current grant on every shared read or write. Existing on-screen copies may remain visible until closed or refreshed. Writes increment the owner's version. Refresh a stale tree before editing. The owner-only kin_history table records permission updates and shared writes by actor, time and invitation. The local demo simulates access with browser storage and provides no security boundary or audit log.
+
+Run npm test and node tests/accounts.mjs with the demo server. For rollback, revoke grants first by setting affected links to Private, then restore the previous client. Rolling back the client alone does not revoke server permissions. Keep the owner-only tree policies enabled.

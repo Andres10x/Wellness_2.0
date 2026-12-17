@@ -18,6 +18,8 @@ try {
     email: "relative@example.com",
     member: null,
     state: "Incoming",
+    manager: false,
+    access: { role: "Private", all: false, ids: [], medical: false },
   };
   let accepts = 0;
   await p.route("https://kinwell.invalid/**", async (route) => {
@@ -38,7 +40,7 @@ try {
       row = request.postDataJSON();
       return send([{ version: row.version }]);
     }
-    if (path === "/rest/v1/rpc/kin_connections") {
+    if (path === "/rest/v1/rpc/kin_access") {
       const { op, person, link } = request.postDataJSON();
       if (op === "accept") {
         assert.equal(link, invitation.id);

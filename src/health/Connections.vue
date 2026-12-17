@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { Users, RefreshCw, X } from "lucide-vue-next";
 import { cloud } from "../cloud";
 import {
+  type Connection,
   demo,
   demos,
   email,
@@ -12,6 +13,8 @@ import {
   sync,
   working,
 } from "./connections";
+import AccessPicker from "./AccessPicker.vue";
+import SharedProfiles from "./SharedProfiles.vue";
 import Edit from "./Edit.vue";
 import { useHealth } from "./data";
 const h = useHealth(),
@@ -41,14 +44,47 @@ async function accept(link: string) {
   if (await sync("accept", choices.value[link], "", link))
     delete choices.value[link];
 }
+const sharing = ref<Connection>(),
+  editing = ref<Connection>();
+const picker = ref<InstanceType<typeof AccessPicker>>();
+const settings = ref<InstanceType<typeof AccessPicker>[]>([]);
+async function permissions(l: Connection) {
+  const grant = settings.value[0]?.value();
+  if (!grant || !(await ready())) return;
+  if (await sync("permissions", "", "", l.id, grant)) editing.value = undefined;
+}
+async function ready() {
+  if (!(await h.flush())) {
+    notice.value = "Save your tree before changing access.";
+    return false;
+  }
+  if (cloud) return true;
+  // Persist the demo seed once so another fictional account can read it.
+  try {
+    const key = "kinwell.demo.v1" + (demo === demos[0] ? "" : "." + demo);
+    if (!localStorage.getItem(key))
+      localStorage.setItem(key, JSON.stringify(h.data));
+    return true;
+  } catch {
+    notice.value = "Demo storage unavailable.";
+    return false;
+  }
+}
 function open() {
+  editing.value = undefined;
+  picker.value?.reset();
   person.value = available.value.find((m) => m.id === h.selected)?.id ?? "";
   address.value = "";
   dialog.value?.showModal();
   sync();
 }
 async function invite() {
-  if (await sync("invite", person.value, address.value.trim().toLowerCase())) {
+  const grant = picker.value?.value();
+  const member = person.value,
+    recipient = address.value.trim().toLowerCase();
+  if (!grant || !(await ready())) return;
+  if (await sync("invite", member, recipient, undefined, grant)) {
+    picker.value?.reset();
     person.value = "";
     address.value = "";
   }
@@ -110,8 +146,9 @@ function draft(to: string) {
       </button>
     </div>
     <p>
-      Connections share account emails only. Trees, notes and health records
-      stay private.
+      Private links share account emails only. Other levels share names and
+      relationships after acceptance. Dates, documents and wearable data stay
+      private.
     </p>
     <p role="alert">{{ notice }}</p>
     <div v-for="l in links" :key="l.id" class="linkbox">
@@ -123,6 +160,39 @@ function draft(to: string) {
           "Invitation to connect"
         }}
       </p>
+      <p>
+        {{ l.manager ? "Access you grant" : "Your access" }} ·
+        {{ l.access.role }}
+      </p>
+      <p v-if="l.access.role !== 'Private'">
+        {{
+          l.access.role === "Family member"
+            ? "Linked profile only"
+            : l.access.all
+              ? "Entire family tree"
+              : "Selected family members"
+        }}
+        · {{ l.access.medical ? "Medical records included" : "Profiles only" }}
+      </p>
+      <template v-if="l.manager">
+        <form v-if="editing?.id === l.id" @submit.prevent="permissions(l)">
+          <AccessPicker ref="settings" :initial="l.access" />
+          <div class="flex gap-2">
+            <button class="primary" :disabled="working">Save access</button
+            ><button type="button" @click="editing = undefined">Cancel</button>
+          </div>
+        </form>
+        <button v-else class="secondary" @click="editing = l">
+          Manage access
+        </button>
+      </template>
+      <button
+        v-else-if="l.state === 'Connected' && l.access.role !== 'Private'"
+        class="secondary"
+        @click="sharing = l"
+      >
+        View shared profiles
+      </button>
       <template v-if="l.state === 'Incoming'">
         <label v-if="available.length"
           >Who is this in your tree?<select v-model="choices[l.id]">
@@ -190,6 +260,7 @@ function draft(to: string) {
           </option>
         </select></label
       >
+      <AccessPicker ref="picker" />
       <p v-if="cloud">
         Creates an in-app invitation for seven days. Use the email draft to
         notify your relative.
@@ -200,6 +271,14 @@ function draft(to: string) {
     </form>
     <p v-else>Add a relative to your family tree to invite them.</p>
   </dialog>
+  <SharedProfiles
+    v-if="sharing"
+    :link="sharing"
+    @close="
+      sharing = undefined;
+      sync();
+    "
+  />
   <Edit v-if="addingFor" for-invitation @close="added" />
 </template>
 <style scoped>
