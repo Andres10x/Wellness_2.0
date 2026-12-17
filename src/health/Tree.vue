@@ -142,7 +142,9 @@ function arrange() {
       if (parent !== child.id && ids.has(parent)) link(parent, child.id);
     }
   }
-  for (const relative of relatives) link(self.id, relative.id, true);
+  for (const { id } of relatives) {
+    if (get(id).role !== "Cousin") link(self.id, id, true);
+  }
   edges.value = links;
   routeLinks();
   nextTick(() => {

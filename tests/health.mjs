@@ -136,6 +136,10 @@ try {
       .waitFor();
     await checkLinks(9);
     await indirect.waitFor({ state: "attached" });
+    await relationship.selectOption("Cousin");
+    await indirect.waitFor({ state: "detached" });
+    await checkLinks(8);
+    assert.equal(await page.locator(".family-key .indirect").count(), 0);
     const mother = page.getByLabel("Mom’s name");
     const father = page.getByLabel("Dad’s name");
     await mother.selectOption("7");
@@ -149,7 +153,7 @@ try {
     await indirect.waitFor({ state: "detached" });
     await checkLinks(9);
     await page.getByLabel("Edit profile").click();
-    assert.equal(await relationship.inputValue(), "Child");
+    assert.equal(await relationship.inputValue(), "Cousin");
     assert.equal(await mother.inputValue(), "7");
     await father.selectOption("8");
     const status = page.getByRole("combobox", { name: "Life status" });
