@@ -76,7 +76,7 @@ function centreTree() {
   setCenter(x + width / 2, y + height / 2, { zoom });
 }
 function arrange() {
-  const { self, rows } = generationRows(h.data.members);
+  const { self, rows, relatives } = generationRows(h.data.members);
   generations.value = rows.length;
   const occupied = Object.values(h.data.positions ?? {});
   function place(id: string, x: number, y: number) {
@@ -105,13 +105,27 @@ function arrange() {
     })),
   );
   edges.value = h.data.members.flatMap((p) =>
-    p.parents.map((source) => ({
-      id: source + "-" + p.id,
-      source,
-      target: p.id,
-      type: "smoothstep",
-    })),
+    p.parents
+      .filter((source) => get(source))
+      .map((source) => ({
+        id: source + "-" + p.id,
+        source,
+        target: p.id,
+        targetHandle: "parent",
+        type: "smoothstep",
+      })),
   );
+  for (const { id, level } of relatives) {
+    edges.value.push({
+      id: "relative:" + id,
+      source: level < 0 ? id : self.id,
+      target: level < 0 ? self.id : id,
+      targetHandle: level === 0 ? "peer" : "parent",
+      type: "smoothstep",
+      class: "relationship-link",
+      ariaLabel: "Relationship to you, no direct parent link recorded",
+    });
+  }
   nextTick(() => {
     updateNodeInternals();
     requestAnimationFrame(centreTree);
@@ -122,7 +136,9 @@ watch(
   arrange,
   { immediate: true },
 );
-const get = (id: string) => h.data.members.find((p) => p.id === id)!;
+function get(id: string) {
+  return h.data.members.find((p) => p.id === id)!;
+}
 const count = (p: Member) =>
   p.entries.filter((e) => e.group === "Conditions").length;
 function matches(p: Member) {
@@ -139,6 +155,12 @@ function matches(p: Member) {
         <h1>Family tree</h1>
         <p>
           {{ h.data.members.length }} members · {{ generations }} generations
+          <span
+            v-if="edges.some((edge) => edge.class === 'relationship-link')"
+            class="block"
+            >Dashed lines show relationships without a recorded parent
+            link.</span
+          >
         </p>
       </div>
       <div class="flex gap-3">
@@ -154,7 +176,7 @@ function matches(p: Member) {
         </button>
       </div>
     </div>
-    <div class="canvas">
+    <div class="canvas" :style="{ '--link-scale': 1 / viewport.zoom }">
       <VueFlow
         v-model:nodes="nodes"
         :edges="edges"
@@ -173,8 +195,14 @@ function matches(p: Member) {
             @click="h.show(id)"
           >
             <Handle
+              id="parent"
               type="target"
               :position="flipped ? Position.Bottom : Position.Top"
+            />
+            <Handle
+              id="peer"
+              type="target"
+              :position="flipped ? Position.Top : Position.Bottom"
             />
             <img :src="portrait(id, get(id).avatar)" alt="" /><b>{{
               get(id).name

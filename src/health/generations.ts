@@ -20,11 +20,13 @@ export function generationRows<T extends Relative>(members: T[]) {
   }
   const self = members.find((m) => m.role === "You") ?? members[0];
   const levels = new Map<string, number>();
+  const branches: string[][] = [];
   // Traverse both ways, starting with You, then any disconnected families.
   for (const root of [self, ...members]) {
     if (!root || levels.has(root.id)) continue;
     levels.set(root.id, root === self ? 0 : roleLevel(root.role));
     const queue = [root.id];
+    if (root !== self) branches.push(queue);
     for (const id of queue) {
       for (const [next, offset] of links.get(id)!) {
         if (levels.has(next)) continue;
@@ -39,5 +41,12 @@ export function generationRows<T extends Relative>(members: T[]) {
     if (!rows.has(level)) rows.set(level, []);
     rows.get(level)!.push(m);
   }
-  return { self, rows: [...rows].sort(([a], [b]) => a - b) };
+  // Connect each detached branch visually, without inventing a parent record.
+  const relatives = branches.map((ids) => {
+    const id = ids.reduce((a, b) =>
+      Math.abs(levels.get(a)!) <= Math.abs(levels.get(b)!) ? a : b,
+    );
+    return { id, level: levels.get(id)! };
+  });
+  return { self, relatives, rows: [...rows].sort(([a], [b]) => a - b) };
 }

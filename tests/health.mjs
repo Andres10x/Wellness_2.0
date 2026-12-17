@@ -31,7 +31,7 @@ try {
     assert.equal(await lines.count(), 8);
     assert.equal(
       await lines.first().evaluate((el) => getComputedStyle(el).stroke),
-      "rgb(133, 133, 133)",
+      "rgb(96, 96, 96)",
     );
     assert.ok((await parent.boundingBox()).y < centre.y);
     await flip.click();
@@ -103,10 +103,18 @@ try {
       .locator("dialog [role=status]")
       .filter({ hasText: "Saved" })
       .waitFor();
+    const indirect = page.locator(".relationship-link .vue-flow__edge-path");
+    await indirect.waitFor({ state: "attached" });
+    assert.ok(await indirect.evaluate((el) => el.getTotalLength() > 0));
+    assert.notEqual(
+      await indirect.evaluate((el) => getComputedStyle(el).strokeDasharray),
+      "none",
+    );
     await page.locator("fieldset").getByText("Emma Miller").click();
     await page.getByText("Done").click();
     await page.locator(".card").filter({ hasText: "Test Child" }).waitFor();
     assert.equal(await page.locator(".card").count(), 9);
+    await indirect.waitFor({ state: "detached" });
     await page.getByLabel("Edit profile").click();
     assert.equal(await relationship.inputValue(), "Child");
     await relationship.selectOption("Son");

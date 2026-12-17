@@ -253,9 +253,12 @@ textarea,
   opacity: 0;
 }
 .tree .vue-flow__edge-path {
-  stroke: #858585;
-  vector-effect: non-scaling-stroke;
-  stroke-width: 2;
+  stroke: #606060;
+  stroke-width: calc(2.5px * var(--link-scale));
+  stroke-linecap: round;
+}
+.tree .relationship-link .vue-flow__edge-path {
+  stroke-dasharray: calc(5px * var(--link-scale)) calc(4px * var(--link-scale));
 }
 .controls,
 .layout,
