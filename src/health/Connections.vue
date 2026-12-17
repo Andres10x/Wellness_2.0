@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, onMounted, onUnmounted } from "vue";
+import {
+  incoming,
+  joining,
+  acceptAndImport,
+  invitationScope,
+} from "./invitations";
 import { Users, RefreshCw, X } from "lucide-vue-next";
 import { cloud } from "../cloud";
 import {
@@ -29,9 +35,36 @@ const available = computed(() =>
     (m) => m.id !== "7" && !links.value.some((l) => l.member === m.id),
   ),
 );
-const incoming = computed(
-  () => links.value.filter((l) => l.state === "Incoming").length,
-);
+const busy = computed(() => working.value || joining.value);
+const sortedLinks = computed(() => [
+  ...incoming.value,
+  ...links.value.filter((l) => l.state !== "Incoming"),
+]);
+
+// Catch invitations sent while this account is already signed in. Avoid
+// interrupting edits or polling when the app is in the background.
+let timer: number;
+function refreshInbox(event?: Event) {
+  if (
+    document.hidden ||
+    document.querySelector("dialog[open]") ||
+    busy.value ||
+    h.pending
+  )
+    return;
+  void sync(event ? "list" : "check");
+}
+onMounted(() => {
+  if (!cloud) return;
+  timer = window.setInterval(refreshInbox, 60000);
+  document.addEventListener("visibilitychange", refreshInbox);
+  window.addEventListener("online", refreshInbox);
+});
+onUnmounted(() => {
+  clearInterval(timer);
+  document.removeEventListener("visibilitychange", refreshInbox);
+  window.removeEventListener("online", refreshInbox);
+});
 const addingFor = ref("");
 function added(id?: string) {
   if (id && available.value.some((m) => m.id === id))
@@ -42,7 +75,7 @@ function selected(link: string) {
   return available.value.some((m) => m.id === choices.value[link]);
 }
 async function accept(link: string) {
-  if (!selected(link) || working.value) return;
+  if (!selected(link) || busy.value || !(await ready())) return;
   if (await sync("accept", choices.value[link], "", link))
     delete choices.value[link];
 }
@@ -78,7 +111,13 @@ function open() {
   person.value = available.value.find((m) => m.id === h.selected)?.id ?? "";
   address.value = "";
   dialog.value?.showModal();
-  sync();
+  dialog.value?.scrollTo(0, 0);
+  if (!busy.value) void sync();
+}
+defineExpose({ open });
+async function importFamily(id: string) {
+  if ((await acceptAndImport(id)) && !incoming.value.length)
+    dialog.value?.close();
 }
 async function invite() {
   const grant = accessReady.value ? picker.value?.value() : privateAccess();
@@ -93,7 +132,7 @@ async function invite() {
 }
 function draft(to: string) {
   const body =
-    "I invited you to connect on Kinwell. Sign in with this email address and open Family links to review the invitation. It expires in seven days. Use fictional data only. " +
+    "I invited you to connect on Kinwell. Verify this email address and accept during profile setup or in Family links. Shared relatives will appear automatically. The invitation expires in seven days. Use fictional data only. " +
     location.origin +
     location.pathname;
   return (
@@ -107,7 +146,7 @@ function draft(to: string) {
 <template>
   <button class="secondary launcher" aria-label="Family links" @click="open">
     <Users />{{ cloud ? "Family links" : "Demo links"
-    }}<b v-if="incoming">{{ incoming }}</b>
+    }}<b v-if="incoming.length">{{ incoming.length }}</b>
   </button>
   <dialog ref="dialog" aria-labelledby="links-title">
     <div class="flex items-center justify-between">
@@ -116,7 +155,7 @@ function draft(to: string) {
         <button
           aria-label="Refresh invitations"
           @click="sync()"
-          :disabled="working"
+          :disabled="busy"
         >
           <RefreshCw /></button
         ><button aria-label="Close family links" @click="dialog?.close()">
@@ -156,7 +195,7 @@ function draft(to: string) {
       Profile sharing is unavailable. New links share account emails only.
     </p>
     <p role="alert">{{ notice }}</p>
-    <div v-for="l in links" :key="l.id" class="linkbox">
+    <div v-for="l in sortedLinks" :key="l.id" class="linkbox">
       <b>{{ l.email }}</b>
       <p>
         {{ l.state }} ·
@@ -171,11 +210,9 @@ function draft(to: string) {
       </p>
       <p v-if="l.access.role !== 'Private'">
         {{
-          l.access.role === "Family member"
+          l.manager && l.access.role === "Family member"
             ? "Linked profile only"
-            : l.access.all
-              ? "Entire family tree"
-              : "Selected family members"
+            : invitationScope(l.access)
         }}
         · {{ l.access.medical ? "Medical records included" : "Profiles only" }}
       </p>
@@ -183,7 +220,7 @@ function draft(to: string) {
         <form v-if="editing?.id === l.id" @submit.prevent="permissions(l)">
           <AccessPicker ref="settings" :initial="l.access" />
           <div class="flex gap-2">
-            <button class="primary" :disabled="working">Save access</button
+            <button class="primary" :disabled="busy">Save access</button
             ><button type="button" @click="editing = undefined">Cancel</button>
           </div>
         </form>
@@ -199,38 +236,51 @@ function draft(to: string) {
         View shared profiles
       </button>
       <template v-if="l.state === 'Incoming'">
+        <p v-if="l.access.role === 'Private'">
+          Accept to link the sender. They can share relatives later.
+        </p>
+        <p v-else-if="l.access.role === 'Family member'">
+          Only your profile in their tree is available.
+        </p>
+        <p v-else>
+          All relatives shared with you will appear in your tree automatically.
+        </p>
         <label v-if="available.length"
           >Who is this in your tree?<select v-model="choices[l.id]">
-            <option disabled :value="undefined">Select a family member</option>
+            <option :value="undefined">Add the sender automatically</option>
             <option v-for="m in available" :key="m.id" :value="m.id">
               {{ m.name }} · {{ m.role }}
             </option>
           </select></label
         >
-        <p v-else>
-          Add the sender to your tree, then confirm the invitation here.
-        </p>
-        <button
-          v-if="!selected(l.id)"
-          :class="available.length ? 'secondary' : 'primary'"
-          :disabled="working"
-          @click="addingFor = l.id"
-        >
-          {{ available.length ? "Add a new member" : "Add member to accept" }}
-        </button>
-        <button
-          v-else
-          class="primary"
-          :disabled="working"
-          @click="accept(l.id)"
-        >
+        <template v-if="!selected(l.id)">
+          <p v-if="available.length">
+            If the sender is already in your tree, select them to avoid a
+            duplicate.
+          </p>
+          <button
+            class="primary mt-3"
+            :disabled="busy"
+            @click="importFamily(l.id)"
+          >
+            {{
+              l.access.role === "Private" || l.access.role === "Family member"
+                ? "Accept and add sender"
+                : "Accept and import"
+            }}
+          </button>
+          <button class="secondary" :disabled="busy" @click="addingFor = l.id">
+            Enter sender details manually
+          </button>
+        </template>
+        <button v-else class="primary" :disabled="busy" @click="accept(l.id)">
           Accept invitation
         </button>
       </template>
       <a v-if="cloud && l.state === 'Pending'" :href="draft(l.email)"
         >Open invitation in email app</a
       >
-      <button :disabled="working" @click="sync('remove', '', '', l.id)">
+      <button :disabled="busy" @click="sync('remove', '', '', l.id)">
         {{
           l.state === "Incoming"
             ? "Decline"
@@ -270,7 +320,7 @@ function draft(to: string) {
         Creates an in-app invitation for seven days. Use the email draft to
         notify your relative.
       </p>
-      <button class="primary w-full mt-4" :disabled="working">
+      <button class="primary w-full mt-4" :disabled="busy">
         Create invitation
       </button>
     </form>

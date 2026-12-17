@@ -1,10 +1,15 @@
 import { computed, ref, watch } from "vue";
 import { links, sharedTree, type Connection } from "./connections";
 import type { Member } from "./data";
+import {
+  familyView,
+  projectFamily,
+  type ProjectedFamily,
+} from "./familyProjection";
 
 // Keep granted profiles out of the owner's saved tree and onward invitations.
 export function useImportedFamily(local: () => Member[]) {
-  const shared = ref<(Member & { source: Connection })[]>([]);
+  const shared = ref<ProjectedFamily>([]);
   const failed = ref(false);
   const opened = ref<Connection>();
   watch(
@@ -15,7 +20,19 @@ export function useImportedFamily(local: () => Member[]) {
         stale = true;
       });
       opened.value = undefined;
-      shared.value = [];
+      // Remove revoked grants immediately. Keep unchanged branches in place
+      // during refresh so the canvas doesn't reset its zoom twice.
+      shared.value = shared.value.filter(({ source }) =>
+        list.some(
+          (link) =>
+            link.id === source.id &&
+            link.state === "Connected" &&
+            link.member === source.member &&
+            !link.manager &&
+            link.access.role === source.access.role &&
+            link.access.all === source.access.all,
+        ),
+      );
       failed.value = false;
       const rows: typeof shared.value = [];
       for (const source of list) {
@@ -31,24 +48,7 @@ export function useImportedFamily(local: () => Member[]) {
         try {
           const tree = await sharedTree(source.id);
           if (stale) return;
-          if (tree.viewerId === undefined) throw Error();
-          const mapId = (id: string) =>
-            id === "7"
-              ? source.member!
-              : id === tree.viewerId
-                ? "7"
-                : "shared-" + source.id + "-" + encodeURIComponent(id);
-          for (const m of tree.members) {
-            if (m.id === "7" || m.id === tree.viewerId) continue;
-            rows.push({
-              id: mapId(m.id),
-              name: m.name,
-              role: "Shared relative",
-              entries: [],
-              parents: m.parents.map(mapId),
-              source,
-            });
-          }
+          rows.push(...projectFamily(source, tree));
         } catch {
           if (!stale) failed.value = true;
         }
@@ -57,15 +57,6 @@ export function useImportedFamily(local: () => Member[]) {
     },
     { immediate: true },
   );
-  const members = computed(() => {
-    const result = [...local()];
-    const seen = new Set(result.map((m) => m.id));
-    for (const m of shared.value)
-      if (!seen.has(m.id)) {
-        result.push(m);
-        seen.add(m.id);
-      }
-    return result;
-  });
+  const members = computed(() => familyView(local(), shared.value));
   return { members, opened, failed };
 }

@@ -3,23 +3,25 @@ import { localDay } from "./dates";
 import { ref, watch } from "vue";
 import Home from "./Home.vue";
 import { cloud, ready, owner, expiredLink } from "../cloud";
-import { email, links, sync } from "./connections";
+import { email, links, notice, sync, working } from "./connections";
+import {
+  acceptAndImport,
+  incoming,
+  invitationScope,
+  linkedRelative,
+} from "./invitations";
 import { useHealth } from "./data";
 const h = useHealth();
+const chosen = ref<string[]>([]);
 // Accepted links already carry the stable member ID for this account.
 watch(links, (list) => {
+  if (!h.data.members.some((m) => m.id === "7")) return;
   const members = [...h.data.members];
   for (const link of list) {
     const id = link.member;
     if (link.state !== "Connected" || !id || members.some((m) => m.id === id))
       continue;
-    members.push({
-      id,
-      name: "Linked relative",
-      role: "Other relative",
-      parents: [],
-      entries: [],
-    });
+    members.push(linkedRelative(id));
   }
   if (members.length !== h.data.members.length)
     void h.save({ ...h.data, members });
@@ -49,7 +51,10 @@ watch(
           throw Error();
         email.value = data.user.email;
         if (!(await h.load())) {
+          // Invitations are matched server-side to the confirmed account,
+          // even before it has a tree. No invitation is accepted by listing it.
           setup.value = true;
+          await sync();
           return;
         }
       } catch {
@@ -86,7 +91,7 @@ async function resend() {
   }
 }
 async function submit() {
-  if (!cloud || busy.value) return;
+  if (!cloud || busy.value || working.value) return;
   busy.value = true;
   message.value = "";
   try {
@@ -109,8 +114,18 @@ async function submit() {
         message.value = h.error;
         return;
       }
-      loaded.value = true;
+      const invitations = [...chosen.value];
+      let failed = false;
+      for (const id of invitations) {
+        if (!(await acceptAndImport(id))) failed = true;
+      }
+      // Also restore existing connections and catch invitations received
+      // while the new profile was being filled in.
       await sync();
+      if (failed)
+        notice.value =
+          "Some invitations could not be confirmed. Review Family links to retry.";
+      loaded.value = true;
       return;
     }
     const credentials = { email: login.value.trim(), password: password.value };
@@ -160,9 +175,55 @@ async function submit() {
           required
           min="0001-01-01"
           :max="localDay()"
-          v-model="birthDate" /></label
-      ><button class="primary" :disabled="busy">Start my tree</button></template
-    >
+          v-model="birthDate"
+      /></label>
+      <section v-if="incoming.length" class="my-5 rounded-xl bg-teal-50 p-4">
+        <h2>Family invitations</h2>
+        <p class="wrap-anywhere">
+          Sent to {{ email }}. Choose which invitations to accept. Shared
+          relatives will appear in your tree automatically.
+        </p>
+        <label
+          class="choice items-start"
+          v-for="invite in incoming"
+          :key="invite.id"
+        >
+          <input
+            type="checkbox"
+            class="shrink-0"
+            v-model="chosen"
+            :value="invite.id"
+            :disabled="busy || working"
+          />
+          <span class="wrap-anywhere"
+            >Accept invitation from <b>{{ invite.email }}</b>
+            <span class="block text-sm text-slate-600"
+              >{{ invitationScope(invite.access) }} · {{ invite.access.role
+              }}{{
+                invite.access.medical ? " · Includes medical records" : ""
+              }}</span
+            >
+          </span>
+        </label>
+        <p>
+          Unchecked invitations stay in Family links. Your own tree stays
+          private.
+        </p>
+      </section>
+      <p v-if="working && !busy" role="status">
+        Checking for family invitations…
+      </p>
+      <p v-if="notice" role="alert">{{ notice }}</p>
+      <button class="primary" :disabled="busy || working">
+        {{
+          busy
+            ? "Starting your tree…"
+            : chosen.length
+              ? "Start my tree and accept"
+              : "Start my tree"
+        }}
+      </button>
+    </template>
     <template v-else-if="!owner">
       <label
         >Email<input
@@ -209,6 +270,7 @@ async function submit() {
     </p>
     <button
       v-if="owner"
+      :disabled="busy"
       type="button"
       @click="cloud?.auth.signOut({ scope: 'local' })"
     >

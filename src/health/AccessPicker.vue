@@ -9,6 +9,9 @@ const grant = ref<Access>(
     ? { ...props.initial, ids: [...props.initial.ids] }
     : privateAccess(),
 );
+function shareFamily() {
+  grant.value = { ...privateAccess(), role: "Viewer", all: true };
+}
 function changeRole() {
   grant.value.medical = false;
   grant.value.all = false;
@@ -37,7 +40,15 @@ defineExpose({ value, reset: () => (grant.value = privateAccess()) });
       </select></label
     >
     <p>{{ help[grant.role] }}</p>
-    <template v-if="grant.role !== 'Private'">
+    <button
+      v-if="grant.role === 'Private'"
+      type="button"
+      class="secondary w-full mt-2"
+      @click="shareFamily"
+    >
+      Share entire tree as Viewer
+    </button>
+    <template v-else>
       <template v-if="grant.role !== 'Family member'">
         <label
           >Profile access<select v-model="grant.all">
@@ -46,7 +57,8 @@ defineExpose({ value, reset: () => (grant.value = privateAccess()) });
           </select></label
         >
         <p v-if="grant.all">
-          Includes everyone in your tree now and in the future.
+          Everyone in your tree will appear automatically after acceptance,
+          including relatives you add later.
         </p>
         <div v-else class="max-h-44 overflow-auto my-2">
           <label class="choice" v-for="m in h.data.members" :key="m.id"
@@ -75,6 +87,13 @@ defineExpose({ value, reset: () => (grant.value = privateAccess()) });
   </fieldset>
 </template>
 <style scoped>
+fieldset {
+  max-height: none;
+  overflow: visible;
+}
+button.secondary {
+  white-space: normal;
+}
 label {
   display: block;
   margin: 10px 0;

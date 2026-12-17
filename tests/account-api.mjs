@@ -114,9 +114,9 @@ try {
   await click("Family links");
   if (process.env.LEGACY_LINKS)
     await p.getByText(/Profile sharing is unavailable/).waitFor();
-  await click("Add member to accept");
+  await click("Enter sender details manually");
   await click("Close dialog");
-  await click("Add member to accept");
+  await click("Enter sender details manually");
   await p.getByLabel("Full name").fill("Test Relative");
   await p.getByLabel("Date of birth").fill("1987-02-28");
   await p

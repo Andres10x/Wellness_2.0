@@ -22,6 +22,11 @@ try {
   await p.getByLabel("Relative’s email").selectOption("ethan@example.com");
   const level = p.getByRole("combobox", { name: "Access level" });
   assert.equal(await level.inputValue(), "Private");
+  await click("Share entire tree as Viewer");
+  assert.equal(await level.inputValue(), "Viewer");
+  assert.equal(await p.getByLabel("Profile access").inputValue(), "true");
+  assert.equal(await p.getByLabel(/Include medical/).isChecked(), false);
+  await level.selectOption("Private");
   await level.selectOption("Viewer");
   await p.getByRole("checkbox", { name: /David Miller/ }).check();
   await click("Create invitation");

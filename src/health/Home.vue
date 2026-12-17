@@ -10,6 +10,9 @@ import AccountMenu from "./AccountMenu.vue";
 import { useHealth } from "./data";
 import Profile from "./Profile.vue";
 import Connections from "./Connections.vue";
+import { incoming, joining } from "./invitations";
+import { notice } from "./connections";
+const connections = ref<InstanceType<typeof Connections>>();
 import { useRoute } from "vue-router";
 const h = useHealth(),
   route = useRoute();
@@ -35,7 +38,7 @@ watch(
   },
 );
 function warn(e: BeforeUnloadEvent) {
-  if (h.pending) {
+  if (h.pending || joining.value) {
     e.preventDefault();
     e.returnValue = true;
   }
@@ -64,7 +67,7 @@ onUnmounted(() => {
       >
     </nav>
     <div class="flex items-center gap-4">
-      <Connections />
+      <Connections ref="connections" />
       <AccountMenu />
     </div>
   </header>
@@ -75,6 +78,16 @@ onUnmounted(() => {
   >
     {{ h.error || feedback }}
     <button v-if="h.error && h.pending" @click="h.flush()">Retry</button>
+  </div>
+  <div v-if="incoming.length || notice" class="inbox">
+    <span role="status">{{
+      notice
+        ? "Check your family links"
+        : incoming.length === 1
+          ? "1 family invitation"
+          : incoming.length + " family invitations"
+    }}</span>
+    <button @click="connections?.open()">Review</button>
   </div>
   <main>
     <RouterView :key="route.path" /><button
@@ -89,3 +102,26 @@ onUnmounted(() => {
     />
   </main>
 </template>
+
+<style scoped>
+.inbox {
+  height: 44px;
+  background: #e5f7f4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.inbox button {
+  color: var(--sea);
+  text-decoration: underline;
+}
+.inbox + main {
+  height: calc(100dvh - 74px - 44px);
+}
+@media (max-width: 760px) {
+  .inbox + main {
+    height: calc(100dvh - 128px - 44px);
+  }
+}
+</style>

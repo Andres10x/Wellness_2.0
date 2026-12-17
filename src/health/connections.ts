@@ -123,16 +123,18 @@ function simulate(
     }));
 }
 export async function sync(
-  op: Action = "list",
+  action: Action | "check" = "list",
   person = "",
   address = "",
   link?: string,
   access: Access = privateAccess(),
 ) {
   if (working.value) return false;
+  const op = action === "check" ? "list" : action;
   working.value = true;
   notice.value = "";
   try {
+    let next: Connection[];
     if (cloud) {
       if (!owner.value) throw Error();
       const { data, error } = await cloud.rpc("kin_access", {
@@ -155,7 +157,7 @@ export async function sync(
         const legacy = await cloud
           .rpc("kin_connections", { op, person, address, link: link ?? null })
           .throwOnError();
-        links.value = legacy.data.map((item: Connection) => ({
+        next = legacy.data.map((item: Connection) => ({
           ...item,
           manager: false,
           access: privateAccess(),
@@ -163,9 +165,16 @@ export async function sync(
       } else {
         if (error) throw error;
         accessReady.value = true;
-        links.value = data;
+        next = data;
       }
-    } else links.value = simulate(op, person, address, link, access);
+    } else next = simulate(op, person, address, link, access);
+    // A periodic inbox check shouldn't re-download all granted health records.
+    // Foreground refresh still revalidates selected IDs hidden from recipients.
+    if (
+      action !== "check" ||
+      JSON.stringify(next) !== JSON.stringify(links.value)
+    )
+      links.value = next;
     return true;
   } catch {
     if (op === "list") links.value = [];
