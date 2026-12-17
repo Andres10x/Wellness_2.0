@@ -12,6 +12,7 @@ import {
   sync,
   working,
 } from "./connections";
+import Edit from "./Edit.vue";
 import { useHealth } from "./data";
 const h = useHealth(),
   dialog = ref<HTMLDialogElement>(),
@@ -26,6 +27,20 @@ const available = computed(() =>
 const incoming = computed(
   () => links.value.filter((l) => l.state === "Incoming").length,
 );
+const addingFor = ref("");
+function added(id?: string) {
+  if (id && available.value.some((m) => m.id === id))
+    choices.value[addingFor.value] = id;
+  addingFor.value = "";
+}
+function selected(link: string) {
+  return available.value.some((m) => m.id === choices.value[link]);
+}
+async function accept(link: string) {
+  if (!selected(link) || working.value) return;
+  if (await sync("accept", choices.value[link], "", link))
+    delete choices.value[link];
+}
 function open() {
   person.value = available.value.find((m) => m.id === h.selected)?.id ?? "";
   address.value = "";
@@ -111,16 +126,28 @@ function draft(to: string) {
       <template v-if="l.state === 'Incoming'">
         <label v-if="available.length"
           >Who is this in your tree?<select v-model="choices[l.id]">
+            <option disabled :value="undefined">Select a family member</option>
             <option v-for="m in available" :key="m.id" :value="m.id">
               {{ m.name }} · {{ m.role }}
             </option>
           </select></label
         >
-        <p v-else>Add this person to your tree first.</p>
+        <p v-else>
+          Add the sender to your tree, then confirm the invitation here.
+        </p>
         <button
+          v-if="!selected(l.id)"
+          :class="available.length ? 'secondary' : 'primary'"
+          :disabled="working"
+          @click="addingFor = l.id"
+        >
+          {{ available.length ? "Add a new member" : "Add member to accept" }}
+        </button>
+        <button
+          v-else
           class="primary"
-          :disabled="!choices[l.id] || working"
-          @click="sync('accept', choices[l.id], '', l.id)"
+          :disabled="working"
+          @click="accept(l.id)"
         >
           Accept invitation
         </button>
@@ -173,6 +200,7 @@ function draft(to: string) {
     </form>
     <p v-else>Add a relative to your family tree to invite them.</p>
   </dialog>
+  <Edit v-if="addingFor" for-invitation @close="added" />
 </template>
 <style scoped>
 .linkbox {

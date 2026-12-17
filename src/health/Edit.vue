@@ -11,6 +11,7 @@ const props = defineProps<{
   record?: boolean;
   index?: number;
   edit?: boolean;
+  forInvitation?: boolean;
 }>();
 const emit = defineEmits(["close"]);
 const h = useHealth(),
@@ -328,8 +329,9 @@ async function finish(discardIncomplete = false) {
   closing.value = true;
   persist();
   if (await h.flush()) {
-    if (changed.value && !props.record) h.show(memberId);
-    emit("close");
+    if (changed.value && !props.record && !props.forInvitation)
+      h.show(memberId);
+    emit("close", changed.value ? memberId : undefined);
   }
   closing.value = false;
 }

@@ -13,6 +13,13 @@ try {
     user_metadata: {},
   };
   let row;
+  const invitation = {
+    id: crypto.randomUUID(),
+    email: "relative@example.com",
+    member: null,
+    state: "Incoming",
+  };
+  let accepts = 0;
   await p.route("https://kinwell.invalid/**", async (route) => {
     const request = route.request(),
       path = new URL(request.url()).pathname;
@@ -31,7 +38,19 @@ try {
       row = request.postDataJSON();
       return send([{ version: row.version }]);
     }
-    if (path === "/rest/v1/rpc/kin_connections") return send([]);
+    if (path === "/rest/v1/rpc/kin_connections") {
+      const { op, person, link } = request.postDataJSON();
+      if (op === "accept") {
+        assert.equal(link, invitation.id);
+        assert.equal(row.body.members.length, 2);
+        assert.equal(person, row.body.members[1].id);
+        accepts++;
+        if (accepts === 1)
+          return route.fulfill({ status: 409, json: { message: "retry" } });
+        return send([{ ...invitation, member: person, state: "Connected" }]);
+      }
+      return send([invitation]);
+    }
     return route.abort();
   });
   await p.goto("http://localhost:5188/");
@@ -50,7 +69,32 @@ try {
     await p.evaluate(() => localStorage.getItem("kinwell.demo.v1")),
     null,
   );
-  console.log("Mock Supabase login, onboarding and reload passed");
+  await p.setViewportSize({ width: 390, height: 850 });
+  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  await click("Family links");
+  await click("Add member to accept");
+  await click("Close dialog");
+  await click("Add member to accept");
+  await p.getByLabel("Full name").fill("Test Relative");
+  await p.getByLabel("Age", { exact: true }).fill("39");
+  await p
+    .getByRole("combobox", { name: "Relationship to you" })
+    .selectOption("Brother");
+  await click("Done");
+  await p.getByText("Accept invitation", { exact: true }).waitFor();
+  assert.equal(
+    await p.getByLabel("Who is this").inputValue(),
+    row.body.members[1].id,
+  );
+  assert.equal(accepts, 0);
+  await click("Accept invitation");
+  await p.getByText(/Request failed/).waitFor();
+  await click("Accept invitation");
+  await p.getByText(/Connected · Test Relative/).waitFor();
+  assert.equal(accepts, 2);
+  console.log(
+    "Mock sign-in, onboarding, invitation profile, retry and acceptance passed",
+  );
 } finally {
   await browser.close();
 }
