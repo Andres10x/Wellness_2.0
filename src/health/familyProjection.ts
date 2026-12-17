@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { treeLayout } from "./generations.ts";
 import type { Connection } from "./connections";
 import type { Member } from "./data";
 
+const coordinate = z.number().min(-1_000_000).max(1_000_000);
 // Only retain the fields needed on the canvas, even for medical grants.
 const projection = z.object({
   viewerId: z.string().nullable(),
@@ -9,6 +11,11 @@ const projection = z.object({
     z.object({
       id: z.string().min(1),
       name: z.string().trim().min(1).max(45),
+      role: z.string().optional(),
+      position: z
+        .object({ x: coordinate, y: coordinate })
+        .optional()
+        .catch(undefined),
       parents: z.array(z.string()).max(2),
     }),
   ),
@@ -30,7 +37,9 @@ export function projectFamily(source: Connection, data: unknown) {
       : id === viewerId
         ? "7"
         : "shared-" + source.id + "-" + encodeURIComponent(id);
-  return members.map(({ id, name, parents }) => ({
+  return members.map(({ id, name, parents, role, position }) => ({
+    position,
+    role: id === "7" ? "You" : (role ?? "Shared relative"),
     id: mapId(id),
     name,
     parents: parents.filter((p) => p !== id && visible.has(p)).map(mapId),
@@ -70,4 +79,38 @@ export function familyView(local: Member[], shared: ProjectedFamily) {
     }
   }
   return [...result.values()];
+}
+
+// A layout belongs to one source tree. Keep the sender's order and roles for
+// placement only; the displayed identity and profile data stay recipient-local.
+export function sharedLayouts(shared: ProjectedFamily, mobile: boolean) {
+  const groups = new Map<string, ProjectedFamily>();
+  for (const card of shared) {
+    const group = groups.get(card.source.id) ?? [];
+    group.push(card);
+    groups.set(card.source.id, group);
+  }
+  const layouts = [];
+  for (const [id, cards] of groups) {
+    const source = cards[0].source;
+    const owner = cards.find((card) => card.id === source.member);
+    const saved = new Map(
+      cards.flatMap((card) =>
+        card.position ? [[card.id, card.position] as const] : [],
+      ),
+    );
+    if (cards.length < 2 || (!source.access.all && saved.size < 2)) continue;
+    // Only a complete grant can reproduce the sender's automatic layout.
+    const graph =
+      source.access.all && owner ? treeLayout(cards, saved, mobile) : undefined;
+    layouts.push({
+      id,
+      name: owner?.name ?? source.email,
+      positions: graph?.positions ?? saved,
+      graph,
+    });
+  }
+  return layouts.sort(
+    (a, b) => b.positions.size - a.positions.size || a.id.localeCompare(b.id),
+  );
 }

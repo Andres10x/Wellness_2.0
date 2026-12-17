@@ -190,6 +190,7 @@ export async function sync(
 
 type SharedEntry = { group: string; name: string; detail: string };
 type SharedMember = {
+  position?: { x: number; y: number } | null;
   id: string;
   name: string;
   role: string;
@@ -294,6 +295,9 @@ export async function sharedTree(
       name,
       role,
       parents: parents.filter(selected),
+      position: tree.positions?.[id]
+        ? { x: tree.positions[id].x, y: tree.positions[id].y }
+        : null,
       entries: medical
         ? entries.map(({ name, group, detail }) => ({ name, group, detail }))
         : [],

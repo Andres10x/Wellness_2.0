@@ -12,6 +12,7 @@ test("shared profiles enforce scope, privilege, medical consent, revocation and 
   for (const file of [
     "20261214000000_households",
     "20261220000000_family_access",
+    "20261221000000_shared_tree_positions",
   ])
     await db.exec(readFileSync("supabase/migrations/" + file + ".sql", "utf8"));
   const users = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
@@ -23,7 +24,7 @@ test("shared profiles enforce scope, privilege, medical consent, revocation and 
     );
     await login(i);
     await db.exec(
-      `insert into health_trees(body) values('{"members":[{"id":"7","name":"Hidden","role":"You","parents":[],"entries":[]},{"id":"x","role":"Son","name":"Visible","parents":["7"],"entries":[{"name":"Checkup","group":"Procedures","detail":"Notes","document":{"name":"secret"}}]}]}')`,
+      `insert into health_trees(body) values('{"positions":{"7":{"x":9100,"y":9010},"x":{"x":-34.5,"y":0,"note":"secret"},"unknown":{"x":8200,"y":22}},"members":[{"id":"7","name":"Hidden","role":"You","parents":[],"entries":[]},{"id":"x","role":"Son","name":"Visible","parents":["7"],"entries":[{"name":"Checkup","group":"Procedures","detail":"Notes","document":{"name":"secret"}}]}]}')`,
     );
   }
   await login(0);
@@ -45,8 +46,19 @@ test("shared profiles enforce scope, privilege, medical consent, revocation and 
   await db.exec(`select * from kin_access('accept','x','','${id}')`);
   assert.equal((await run()).rows[0].data.viewerId, "x");
   assert.deepEqual((await run()).rows[0].data.members, [
-    { id: "x", name: "Visible", role: "Son", parents: [], entries: [] },
+    {
+      id: "x",
+      name: "Visible",
+      role: "Son",
+      parents: [],
+      entries: [],
+      position: { x: -34.5, y: 0 },
+    },
   ]);
+  assert.doesNotMatch(
+    JSON.stringify((await run()).rows),
+    /secret|9100|9010|8200|unknown/,
+  );
   await assert.rejects(access("Administrator"));
   await assert.rejects(run(",'x',1,'Edit'"));
   await login(2);
@@ -82,6 +94,9 @@ test("shared profiles enforce scope, privilege, medical consent, revocation and 
   await access("Administrator");
   await login(1);
   await run(",'x',3,'Name','Cousin'");
+  const all = (await run()).rows[0].data;
+  assert.match(JSON.stringify(all), /9100/);
+  assert.doesNotMatch(JSON.stringify(all), /secret|8200/);
   assert.equal((await db.query("select * from kin_history")).rows.length, 0);
   await login(0);
   await access("Private");

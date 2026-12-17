@@ -6,9 +6,8 @@ import {
   Position,
   useVueFlow,
   type Edge,
-  type Node,
 } from "@vue-flow/core";
-import { computed, ref, shallowRef, watch, nextTick } from "vue";
+import { computed, ref, watch, nextTick } from "vue";
 import {
   Plus,
   Minus,
@@ -21,23 +20,50 @@ import {
 } from "lucide-vue-next";
 import { useHealth, portrait, type Member } from "./data";
 import { surnameColours } from "./surnameColours";
-import { generationRows } from "./generations";
+import { treeLayout } from "./generations";
 import Edit from "./Edit.vue";
 import SharedProfiles from "./SharedProfiles.vue";
 import { useImportedFamily } from "./importFamily";
 import { sync, type Connection } from "./connections";
 const h = useHealth();
-const { members, opened, failed } = useImportedFamily(() => h.data.members);
+const { members, opened, failed, layouts } = useImportedFamily(
+  () => h.data.members,
+);
+// Prefer an existing personal arrangement. Otherwise follow the largest shared
+// tree until the viewer explicitly chooses another layout.
+const choice = ref<string>();
+const shared = computed(() =>
+  choice.value === undefined
+    ? Object.keys(h.data.positions ?? {}).length
+      ? undefined
+      : layouts.value[0]
+    : layouts.value.find((layout) => layout.id === choice.value),
+);
+function chooseLayout(event: Event) {
+  flipped.value = false;
+  choice.value = (event.target as HTMLSelectElement).value;
+}
 function select(id: string) {
   const source = get(id)?.source;
   if (source) opened.value = source;
   else h.show(id);
 }
 const cardColours = computed(() => surnameColours(members.value));
-const { dimensions, setCenter, findNode, fitView, zoomIn, zoomOut, viewport } =
-  useVueFlow();
-const nodes = shallowRef<Node[]>([]);
-const edges = shallowRef<Edge[]>([]);
+// Use one graph store. A v-model update from the initial local render can
+// otherwise overwrite a shared tree that resolves during the same tick.
+const {
+  nodes,
+  edges,
+  setNodes,
+  setEdges,
+  dimensions,
+  setCenter,
+  findNode,
+  fitView,
+  zoomIn,
+  zoomOut,
+  viewport,
+} = useVueFlow();
 const sides = Object.values(Position);
 const adding = ref(false),
   query = ref("");
@@ -46,6 +72,7 @@ function fit() {
 }
 const generations = ref(0);
 function savePositions() {
+  if (shared.value) return;
   routeLinks();
   const positions = Object.fromEntries(
     nodes.value
@@ -56,11 +83,13 @@ function savePositions() {
 }
 const flipped = ref(false);
 function resetLayout(reverse = false) {
+  choice.value = "";
   flipped.value = reverse;
   if (h.data.positions) void h.save({ ...h.data, positions: undefined });
   arrange();
 }
 function centreTree() {
+  if (shared.value) return fit();
   const self = members.value.find((m) => m.role === "You") ?? members.value[0];
   const focus = self && findNode(self.id);
   if (!focus) return fit();
@@ -80,54 +109,48 @@ function centreTree() {
   setCenter(x + width / 2, y + height / 2, { zoom });
 }
 // Pick the facing card edges again after a drag, including saved free-form layouts.
-function routeLinks() {
+function routeLinks(links: Edge[] = edges.value) {
   const positions = new Map(nodes.value.map((n) => [n.id, n.position]));
-  edges.value = edges.value.map((edge) => {
-    const a = positions.get(edge.source)!,
-      b = positions.get(edge.target)!;
-    const dx = b.x - a.x,
-      dy = b.y - a.y;
-    const [sourceHandle, targetHandle] =
-      Math.abs(dy) >= (innerWidth <= 600 ? 190 : 158)
-        ? dy > 0
-          ? [Position.Bottom, Position.Top]
-          : [Position.Top, Position.Bottom]
-        : Math.abs(dx) > 340
-          ? [Position.Bottom, Position.Bottom]
-          : dx > 0
-            ? [Position.Right, Position.Left]
-            : [Position.Left, Position.Right];
-    return { ...edge, sourceHandle, targetHandle };
-  });
+  setEdges(
+    links.map((edge) => {
+      const a = positions.get(edge.source)!,
+        b = positions.get(edge.target)!;
+      const dx = b.x - a.x,
+        dy = b.y - a.y;
+      const [sourceHandle, targetHandle] =
+        Math.abs(dy) >= (innerWidth <= 600 ? 190 : 158)
+          ? dy > 0
+            ? [Position.Bottom, Position.Top]
+            : [Position.Top, Position.Bottom]
+          : Math.abs(dx) > 340
+            ? [Position.Bottom, Position.Bottom]
+            : dx > 0
+              ? [Position.Right, Position.Left]
+              : [Position.Left, Position.Right];
+      return { ...edge, sourceHandle, targetHandle };
+    }),
+  );
 }
 function arrange() {
-  const { self, rows, relatives } = generationRows(members.value);
+  const layout = shared.value;
+  const saved =
+    layout?.positions ?? new Map(Object.entries(h.data.positions ?? {}));
+  const { self, rows, relatives, positions } = treeLayout(
+    members.value,
+    saved,
+    innerWidth <= 600,
+    flipped.value,
+  );
   generations.value = rows.length;
-  const occupied = Object.values(h.data.positions ?? {});
-  function place(id: string, x: number, y: number) {
-    const saved = h.data.positions?.[id];
-    if (saved) return { ...saved };
-    while (
-      occupied.some(
-        (point) => Math.abs(point.x - x) < 180 && Math.abs(point.y - y) < 180,
-      )
-    )
-      x += 192;
-    occupied.push({ x, y });
-    return { x, y };
-  }
-  nodes.value = rows.flatMap(([level, row]) =>
-    row.map((p, x) => ({
-      id: p.id,
-      type: "member",
-      position: place(
-        p.id,
-        (x - (level === 0 ? row.indexOf(self) : (row.length - 1) / 2)) *
-          (level === -1 && row.length === 2 ? 384 : 192),
-        level * (flipped.value ? -1 : 1) * (innerWidth <= 600 ? 280 : 223),
-      ),
-      data: p,
-    })),
+  setNodes(
+    rows.flatMap(([, row]) =>
+      row.map((p) => ({
+        id: p.id,
+        type: "member",
+        position: positions.get(p.id)!,
+        data: p,
+      })),
+    ),
   );
   const ids = new Set(nodes.value.map((n) => n.id));
   const links: Edge[] = [];
@@ -141,7 +164,7 @@ function arrange() {
       selectable: false,
       deletable: false,
       ariaLabel: indirect
-        ? get(target).name + " · " + get(target).role + " to you"
+        ? get(source).name + " is related to " + get(target).name
         : get(source).name + " is a parent of " + get(target).name,
     });
   }
@@ -150,20 +173,29 @@ function arrange() {
       if (parent !== child.id && ids.has(parent)) link(parent, child.id);
     }
   }
-  for (const { id } of relatives) {
-    if (get(id).role !== "Cousin") link(self.id, id, true);
+  // Detached branches in a shared tree are relative to its sender.
+  const graph = layout?.graph;
+  if (graph && ids.has(graph.self.id)) {
+    for (const { id, role } of graph.relatives) {
+      if (ids.has(id) && role !== "Cousin") link(graph.self.id, id, true);
+    }
   }
-  edges.value = links;
-  routeLinks();
+  for (const { id, role } of relatives) {
+    if (!graph?.positions.has(id) && role !== "Cousin") link(self.id, id, true);
+  }
+  routeLinks(links);
   nextTick(() => {
     requestAnimationFrame(centreTree);
   });
 }
 watch(
   () =>
-    JSON.stringify(
+    JSON.stringify([
       members.value.map((m) => [m.id, m.role, m.parents, m.momId, m.dadId]),
-    ),
+      shared.value?.id,
+      shared.value && [...shared.value.positions],
+      shared.value?.graph?.relatives,
+    ]),
   arrange,
   { immediate: true },
 );
@@ -199,26 +231,40 @@ function matches(p: Member) {
         </button>
       </div>
     </div>
-    <div class="family-key" v-if="edges.length">
+    <div class="family-key" v-if="edges.length || layouts.length">
       <span v-if="edges.some((e) => e.class === 'parent-link')"
         >Parent and child</span
       >
       <span
         class="indirect"
         v-if="edges.some((e) => e.class === 'relative-link')"
-        >Relationship to you</span
+        >{{
+          shared?.graph ? "Family relationship" : "Relationship to you"
+        }}</span
       >
+      <label v-if="layouts.length" class="layout-source">
+        Layout
+        <select
+          aria-label="Tree layout"
+          :value="shared?.id ?? ''"
+          @change="chooseLayout"
+        >
+          <option value="">My layout</option>
+          <option v-for="layout in layouts" :key="layout.id" :value="layout.id">
+            {{ layout.name }}
+          </option>
+        </select>
+      </label>
     </div>
     <p v-if="failed" role="status">
       Some shared profiles could not load. Refresh Family links to retry.
     </p>
     <div class="canvas">
       <VueFlow
-        v-model:nodes="nodes"
-        :edges="edges"
-        :min-zoom="0.15"
+        :min-zoom="shared ? 0.04 : 0.15"
         :max-zoom="2"
         :nodes-connectable="false"
+        :nodes-draggable="!shared"
         :delete-key-code="null"
         @node-drag-stop="savePositions"
         @nodes-initialized="centreTree"
@@ -298,3 +344,25 @@ function matches(p: Member) {
     <Edit v-if="adding" @close="adding = false" />
   </section>
 </template>
+
+<style scoped>
+.layout-source {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 550;
+}
+.layout-source select {
+  width: auto;
+  max-width: min(62vw, 245px);
+  padding: 6px 8px;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+@media (max-width: 600px) {
+  .layout-source {
+    margin-left: 0;
+  }
+}
+</style>

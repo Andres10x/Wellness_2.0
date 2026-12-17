@@ -3,6 +3,7 @@ import { links, sharedTree, type Connection } from "./connections";
 import type { Member } from "./data";
 import {
   familyView,
+  sharedLayouts,
   projectFamily,
   type ProjectedFamily,
 } from "./familyProjection";
@@ -58,5 +59,8 @@ export function useImportedFamily(local: () => Member[]) {
     { immediate: true },
   );
   const members = computed(() => familyView(local(), shared.value));
-  return { members, opened, failed };
+  const layouts = computed(() =>
+    sharedLayouts(shared.value, innerWidth <= 600),
+  );
+  return { members, opened, failed, layouts };
 }

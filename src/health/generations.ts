@@ -42,11 +42,48 @@ export function generationRows<T extends Relative>(members: T[]) {
     rows.get(level)!.push(m);
   }
   // Connect each detached branch visually, without inventing a parent record.
+  const roles = new Map(members.map((m) => [m.id, m.role]));
   const relatives = branches.map((ids) => {
     const id = ids.reduce((a, b) =>
       Math.abs(levels.get(a)!) <= Math.abs(levels.get(b)!) ? a : b,
     );
-    return { id, level: levels.get(id)! };
+    return { id, level: levels.get(id)!, role: roles.get(id) };
   });
   return { self, relatives, rows: [...rows].sort(([a], [b]) => a - b) };
+}
+
+type Point = { x: number; y: number };
+
+// Both sides of an invitation use the same spacing and collision rules. Place
+// saved cards first so newly added family members never displace them.
+export function treeLayout<T extends Relative>(
+  members: T[],
+  saved: ReadonlyMap<string, Point>,
+  mobile: boolean,
+  flipped = false,
+) {
+  const graph = generationRows(members);
+  const positions = new Map<string, Point>();
+  const occupied = [...saved.values()];
+  for (const [level, row] of graph.rows) {
+    const origin = level === 0 ? row.indexOf(graph.self) : (row.length - 1) / 2;
+    const spacing = level === -1 && row.length === 2 ? 384 : 192;
+    const y = level * (flipped ? -1 : 1) * (mobile ? 280 : 223);
+    row.forEach(({ id }, index) => {
+      const existing = saved.get(id);
+      if (existing) {
+        positions.set(id, { ...existing });
+        return;
+      }
+      let x = (index - origin) * spacing;
+      while (
+        occupied.some((p) => Math.abs(p.x - x) < 180 && Math.abs(p.y - y) < 180)
+      )
+        x += 192;
+      const point = { x, y };
+      occupied.push(point);
+      positions.set(id, point);
+    });
+  }
+  return { ...graph, positions };
 }

@@ -26,7 +26,7 @@ With both Supabase variables blank, open the top-right account menu and select *
 
 ### Enable verified accounts
 
-1. Use a dedicated Supabase project. Run supabase/migrations/20261214000000_households.sql once in its SQL editor. Then apply `supabase/migrations/20261220000000_family_access.sql` before deploying the updated Family links client. Both migrations are independent of the studio migration.
+1. Use a dedicated Supabase project. Run supabase/migrations/20261214000000_households.sql once in its SQL editor. Then apply `supabase/migrations/20261220000000_family_access.sql` followed by `supabase/migrations/20261221000000_shared_tree_positions.sql` before deploying the updated Family links client. These migrations are independent of the studio migration.
 2. Enable email/password authentication and **Confirm email**. Disable anonymous sign-ins. Configure the Auth site URL and redirect allowlist for the deployment, including the trailing slash (https://andres10x.github.io/Wellness_2.0/). Configure an SMTP provider in Supabase Auth for confirmation messages to people outside your project team.
 3. For local development, set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local and restart Vite. For GitHub Pages, add both as Actions repository **variables** under Settings → Secrets and variables → Actions → Variables. Use the HTTPS project URL and sb_publishable_ key only. Never use secret or service role keys. Re-run the entire Pages workflow including the build.
 4. Use two test accounts on separate browsers. From the first account, add a relative, open **Family links**, choose the relative and enter their email. Choose **Share entire tree as Viewer** for automatic read-only sharing of family profiles, or set a narrower scope. Create the invitation and use the mail app link for an optional notice. The recipient verifies the invited email and can accept one or more matching invitations during profile setup. For an existing account, select **Review** or open **Family links**. Use **Accept and import** to add the sender automatically, or select their existing local profile to avoid a duplicate. Unchecked invitations remain pending.
@@ -124,6 +124,16 @@ Open **My profile** from the account menu. Edit the existing name, date of birth
 Run the native setup above and use `npm run mobile`. The sync hook adds the read purpose and HealthKit entitlement to fresh iOS projects and removes unrelated Android plugin permissions. In Xcode verify the signing team, provisioned app ID and HealthKit capability, including for custom entitlement files. Inspect the merged Android manifest for READ_STEPS and READ_SLEEP only among health permissions. Test denied, partial and granted access on test devices before distributing. Review the prototype privacy notice and complete clinical data privacy and regulatory review before any real use.
 
 Run `node tests/habits.mjs` against the demo server. It covers simulated native responses and the web flow. The mocked account test uses `VITE_SUPABASE_URL=https://mock.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npx vite --port 5193` and `node tests/autosave.mjs`.
+
+### Shared tree layouts
+
+The **Layout** selector above the tree lets a recipient follow a sender’s layout or choose **My layout** to move cards. A saved personal arrangement takes priority on opening the tree. Otherwise the largest eligible shared layout opens automatically. Refresh the tree to see a sender’s latest saved changes. The selected view lasts until the tree is reopened.
+
+The shared view uses the sender’s saved coordinates and keeps the viewer marked **You**. With whole-tree access, members without saved positions follow the sender’s automatic layout. A partial grant offers a layout when at least two shared positions are available. The recipient’s other cards are placed around the shared ones. Switching views does not write shared positions into either account.
+
+Run `node tests/shared-layout.mjs` against the demo server to check all 30 card positions at desktop and phone widths.
+
+The layout migration replaces only `public.kin_shared`. Its response adds numeric X and Y coordinates for permitted profiles. For rollback, replace this function using the earlier definition from `20261220000000_family_access.sql` with `CREATE OR REPLACE FUNCTION`, retaining its signature and grants. The client falls back to automatic placement when positions are missing.
 
 ### Family link access
 

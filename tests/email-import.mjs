@@ -14,6 +14,7 @@ try {
   for (const file of [
     "20261214000000_households",
     "20261220000000_family_access",
+    "20261221000000_shared_tree_positions",
   ])
     await db.exec(readFileSync("supabase/migrations/" + file + ".sql", "utf8"));
   const accounts = ["recipient", "full", "partial", "private", "late"].map(
@@ -27,6 +28,11 @@ try {
     }),
   );
   const [user, full, partial, limited, late] = accounts;
+  const positions = {
+    7: { x: -508.25, y: -94.5 },
+    recipient: { x: 106, y: 266 },
+    r: { x: 397, y: -405 },
+  };
   const login = (a) => db.exec(`set role authenticated; set app.uid='${a.id}'`);
   for (const account of accounts) {
     await db.exec("reset role");
@@ -52,6 +58,7 @@ try {
           member("r", name + " relative", "Sister"),
         ],
         tasks: [],
+        positions: account === full ? positions : undefined,
       }),
     ]);
   }
@@ -162,7 +169,25 @@ try {
   assert.equal(await page.locator(".card").count(), 5);
   assert.equal(await card(/private|Alias|partial sender/).count(), 0);
   assert.equal(requests.length, 2);
+  const layout = page.getByLabel("Tree layout");
+  const point = (name) =>
+    card(name).evaluate((el) => {
+      const matrix = new DOMMatrixReadOnly(
+        getComputedStyle(el.closest(".vue-flow__node")).transform,
+      );
+      return { x: matrix.m41, y: matrix.m42 };
+    });
+  await layout.waitFor();
+  assert.equal(await layout.inputValue(), fullId);
+  assert.deepEqual(await point("full sender"), positions["7"]);
+  assert.deepEqual(await point("full relative"), positions.r);
+  assert.deepEqual(await point("New account"), positions.recipient);
+  await layout.selectOption({ label: "My layout" });
+  assert.notDeepEqual(await point("New account"), positions.recipient);
+  await layout.selectOption(fullId);
+  assert.deepEqual(await point("New account"), positions.recipient);
   const stored = (await ownTree())[0].body;
+  assert.equal(stored.positions, undefined);
   assert.equal(stored.members.length, 3);
   assert.doesNotMatch(
     JSON.stringify(stored),
@@ -210,6 +235,20 @@ try {
   await card("late relative").waitFor();
   assert.equal(await page.locator(".card").count(), 7);
   assert.equal((await ownTree())[0].body.members.length, 4);
+  await layout.selectOption(fullId);
+  await login(full);
+  await db.query(
+    "update health_trees set body=jsonb_set(body,'{positions,r,x}','633'),version=version+1",
+  );
+  await login(user);
+  await refresh();
+  await page.waitForFunction(() =>
+    Array.from(document.querySelectorAll(".vue-flow__node")).some(
+      (n) =>
+        n.textContent.includes("full relative") &&
+        new DOMMatrixReadOnly(getComputedStyle(n).transform).m41 === 633,
+    ),
+  );
   await login(full);
   await db.query("select * from kin_access('permissions','','',$1,'Private')", [
     fullId,
@@ -219,6 +258,11 @@ try {
   await card("full sender").waitFor({ state: "detached" });
   await card("late relative").waitFor();
   assert.equal(await card("full relative").count(), 0);
+  assert.equal(
+    await layout.locator('option[value="' + fullId + '"]').count(),
+    0,
+  );
+  assert.equal((await ownTree())[0].body.positions, undefined);
   assert.deepEqual(errors, []);
   console.log(
     "Email onboarding, scoped imports, retry, reconnection and revocation passed",
