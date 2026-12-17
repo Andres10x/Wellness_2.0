@@ -111,7 +111,17 @@ try {
   );
   await p.setViewportSize({ width: 390, height: 850 });
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  await click("Account menu");
+  const menu = p.locator(".dropdown button");
+  await menu.first().waitFor();
+  assert.equal(await menu.count(), 3);
+  assert.match(await menu.nth(0).innerText(), /My profile/);
+  assert.match(await menu.nth(1).innerText(), /Family links/);
+  assert.match(await menu.nth(2).innerText(), /Log out/);
   await click("Family links");
+  await p.waitForURL("**/#/family-links");
+  await p.getByRole("heading", { name: "Family links" }).waitFor();
+  assert.equal(await p.locator("dialog[open]").count(), 0);
   if (process.env.LEGACY_LINKS)
     await p.getByText(/Profile sharing is unavailable/).waitFor();
   await click("Enter sender details manually");
@@ -132,7 +142,11 @@ try {
   await click("Accept invitation");
   await p.getByText(/Request failed/).waitFor();
   await click("Accept invitation");
-  await p.getByText(/Connected · Test Relative/).waitFor();
+  await p
+    .locator(".linkbox")
+    .filter({ hasText: "Test Relative" })
+    .getByText("Connected", { exact: true })
+    .waitFor();
   assert.equal(accepts, 2);
   connected = {
     ...invitation,
@@ -140,6 +154,8 @@ try {
     state: "Connected",
     access: { ...invitation.access, role: "Viewer", all: true },
   };
+  await p.getByRole("link", { name: "Family tree" }).click();
+  await p.waitForURL("**/#/");
   await p.reload();
   const cards = p.locator(".card");
   await cards.filter({ hasText: "Test Relative" }).waitFor();

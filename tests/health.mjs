@@ -247,7 +247,8 @@ try {
     );
     if (width <= 960)
       await page.locator("aside").getByLabel("Close profile").click();
-    await page.getByLabel("My profile").click();
+    await page.getByLabel("Account menu").click();
+    await page.getByRole("button", { name: "My profile" }).click();
     await page.waitForURL("**/#/profile");
     await page.getByLabel("Edit profile").click();
     assert.equal(await page.getByLabel("Mom’s name").inputValue(), "6");

@@ -13,9 +13,35 @@ try {
         .getByRole("combobox", { name: "Demo account", exact: true })
         .selectOption(email),
     ]);
-    await click("Family links");
+    await p.getByRole("heading", { name: "Family links" }).waitFor();
+    await p.getByRole("combobox", { name: "Demo account" }).waitFor();
+    assert.equal(
+      await p
+        .getByRole("combobox", { name: "Demo account", exact: true })
+        .inputValue(),
+      email,
+    );
   };
+  assert.equal(
+    await p.getByRole("button", { name: "Family links" }).count(),
+    0,
+  );
+  await click("Account menu");
+  assert.deepEqual(
+    await p
+      .locator(".dropdown button")
+      .allTextContents()
+      .then((labels) => labels.map((s) => s.trim())),
+    ["My profile", "Family links"],
+  );
   await click("Family links");
+  await p.waitForURL("**/#/family-links");
+  await p.getByRole("heading", { name: "Family links" }).waitFor();
+  assert.equal(await p.locator("dialog[open]").count(), 0);
+  await p.goBack();
+  await p.getByRole("heading", { name: "Family tree" }).waitFor();
+  await p.goForward();
+  await p.getByRole("heading", { name: "Family links" }).waitFor();
   await p
     .getByRole("combobox", { name: "Family member", exact: true })
     .selectOption("8");
@@ -30,13 +56,22 @@ try {
   await level.selectOption("Viewer");
   await p.getByRole("checkbox", { name: /David Miller/ }).check();
   await click("Create invitation");
-  await p.getByText(/Pending · Ethan/).waitFor();
+  await p
+    .locator(".linkbox")
+    .filter({ hasText: "Ethan" })
+    .getByText("Pending", { exact: true })
+    .waitFor();
+  await p.getByText(/1 of 8 profiles/).waitFor();
   await change("laura@example.com");
   assert.equal(await p.locator(".linkbox").count(), 0);
   await change("ethan@example.com");
   await p.getByLabel("Who is this").selectOption("8");
   await click("Accept invitation");
-  await p.getByText(/Connected · Emma/).waitFor();
+  await p
+    .locator(".linkbox")
+    .filter({ hasText: "Emma" })
+    .getByText("Connected", { exact: true })
+    .waitFor();
   await click("View shared profiles");
   const shared = p.getByRole("dialog", { name: "Shared profiles" });
   await shared.getByText("David Miller · Father", { exact: true }).click();
@@ -45,7 +80,11 @@ try {
   assert.doesNotMatch(await shared.innerText(), /Hypertension|Emma Miller/);
   await click("Close");
   await change("emma@example.com");
-  await p.getByText(/Connected · Ethan/).waitFor();
+  await p
+    .locator(".linkbox")
+    .filter({ hasText: "Ethan" })
+    .getByText("Connected", { exact: true })
+    .waitFor();
   await click("Manage access");
   const box = p.locator(".linkbox");
   await box.getByLabel("Access level").selectOption("Editor");

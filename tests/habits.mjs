@@ -52,20 +52,19 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
     page.setDefaultTimeout(7000);
     await page.goto(process.env.TEST_URL ?? "http://localhost:5173");
-    await page.getByLabel("My profile").click();
+    await page.getByLabel("Account menu").click();
+    await page.getByRole("button", { name: "My profile" }).click();
     await page.getByText("Personal information").waitFor();
     await page.getByText("Enter daily totals").click();
     await page.getByLabel("Steps", { exact: true }).fill("7812");
     await page.getByText("Save day").click();
     await page.getByText("Import CSV").click();
     const upload = (buffer) =>
-      page
-        .getByLabel("Daily totals CSV")
-        .setInputFiles({
-          name: "data.csv",
-          mimeType: "text/csv",
-          buffer: Buffer.from(buffer),
-        });
+      page.getByLabel("Daily totals CSV").setInputFiles({
+        name: "data.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(buffer),
+      });
     await upload("invalid");
     await page.getByRole("alert").waitFor();
     await upload("date,steps,sleepMinutes\n" + date + ",,453");

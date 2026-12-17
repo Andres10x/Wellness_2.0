@@ -22,7 +22,7 @@ Edits stay in this browser's unencrypted localStorage under `kinwell.demo.v1`. T
 
 ## Family accounts and invitations
 
-With both Supabase variables blank, select **Demo links**. From Emma, choose Ethan Miller and ethan@example.com. Create an invitation, switch the demo account to Ethan, choose Emma Miller as the sender's profile in his tree and accept. Switch back to see the connected address. Anyone using this browser can switch fictional users. No email is delivered. The demo uses separate local trees and a shared fictional inbox on the same origin.
+With both Supabase variables blank, open the top-right account menu and select **Family links** below **My profile**. From Emma, choose Ethan Miller and ethan@example.com. Create an invitation, switch the demo account to Ethan, choose Emma Miller as the sender's profile in his tree and accept. Switch back to see the connected address. Anyone using this browser can switch fictional users. No email is delivered. The demo uses separate local trees and a shared fictional inbox on the same origin.
 
 ### Enable verified accounts
 
@@ -30,7 +30,7 @@ With both Supabase variables blank, select **Demo links**. From Emma, choose Eth
 2. Enable email/password authentication and **Confirm email**. Disable anonymous sign-ins. Configure the Auth site URL and redirect allowlist for the deployment, including the trailing slash (https://andres10x.github.io/Wellness_2.0/). Configure an SMTP provider in Supabase Auth for confirmation messages to people outside your project team.
 3. For local development, set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local and restart Vite. For GitHub Pages, add both as Actions repository **variables** under Settings → Secrets and variables → Actions → Variables. Use the HTTPS project URL and sb_publishable_ key only. Never use secret or service role keys. Re-run the entire Pages workflow including the build.
 4. Use two test accounts on separate browsers. From the first account, add a relative, open **Family links**, choose the relative and enter their email. Choose **Share entire tree as Viewer** for automatic read-only sharing of family profiles, or set a narrower scope. Create the invitation and use the mail app link for an optional notice. The recipient verifies the invited email and can accept one or more matching invitations during profile setup. For an existing account, select **Review** or open **Family links**. Use **Accept and import** to add the sender automatically, or select their existing local profile to avoid a duplicate. Unchecked invitations remain pending.
-5. Check both directions, decline, cancellation and disconnection. Pending requests expire in seven days. An invitation reveals the sender's verified email to the recipient. Connections are pairwise. They default to Private. The sender can grant access to specific profiles or the entire tree. Sign out from Family links. Demo data is never imported into accounts.
+5. Check both directions, decline, cancellation and disconnection. Pending requests expire in seven days. An invitation reveals the sender's verified email to the recipient. Connections are pairwise. They default to Private. The sender can grant access to specific profiles or the entire tree. Use **Log out** in the account menu to sign out. Demo data is never imported into accounts.
 
 Use fictional health data only. GitHub Pages shares an origin with other projects on the same host. For any sensitive deployment use an isolated domain, review authentication and session storage, add abuse controls and complete a security and regulatory assessment.
 
@@ -126,6 +126,8 @@ Run the native setup above and use `npm run mobile`. The sync hook adds the read
 Run `node tests/habits.mjs` against the demo server. It covers simulated native responses and the web flow. The mocked account test uses `VITE_SUPABASE_URL=https://mock.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npx vite --port 5193` and `node tests/autosave.mjs`.
 
 ### Family link access
+
+Open the account menu in the top-right corner and choose **Family links** below **My profile**. The dedicated page at `#/family-links` lists connections and invitations, with incoming requests first. The invitation banner’s **Review** link goes to the same page.
 
 The sender owns their tree. Access is one-way. Existing links and new invitations default to **Private** (email only). In Family links, set the access level when inviting someone or choose **Manage access** on a pending or accepted invitation. The recipient can open **View shared profiles** after accepting. Accepted links load automatically on sign-in. Kinwell checks for invitations every minute while active and when returning to the app. Open Family links to refresh immediately. The tree shows authorised profiles without copying them into your saved tree. Revoked access removes the shared profiles on refresh. An automatic acceptance choice creates a local “Linked relative” entry for the sender. Their authorised name appears on the tree until access changes or you set your own local name. A sender and recipient are matched by their link, and two different senders can share separate profiles of the same person. Kinwell never merges people by name.
 

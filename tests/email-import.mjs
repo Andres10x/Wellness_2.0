@@ -181,15 +181,29 @@ try {
     page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await refresh();
   await page.getByText("2 family invitations").waitFor();
-  await click("Review");
+  await page.getByRole("link", { name: "Review" }).click();
+  await page.waitForURL("**/#/family-links");
+  await page.getByRole("heading", { name: "Family links" }).waitFor();
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  assert.equal(
+    await page
+      .locator(".links-page")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    true,
+  );
   failAcceptance = true;
   await click("Accept and import");
   await page.getByText(/Could not confirm/).waitFor();
   assert.equal((await ownTree())[0].body.members.length, 3);
   loseResponse = true;
   await click("Accept and import");
-  await page.getByText("1 family invitation").waitFor({ state: "attached" });
-  await click("Close family links");
+  await page
+    .locator(".linkbox")
+    .filter({ hasText: late.email })
+    .getByText("Connected", { exact: true })
+    .waitFor();
+  await page.getByRole("link", { name: "Family tree" }).click();
+  await page.getByText("1 family invitation").waitFor();
   await card("late sender").waitFor();
   await card("late relative").waitFor();
   await page.reload();

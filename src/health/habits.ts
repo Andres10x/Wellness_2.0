@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { HealthPlugin, HealthSample } from "@capgo/capacitor-health";
 
-import { localDay } from "./dates";
+import { localDay } from "./dates.ts";
 export { localDay };
 export const daily = z
   .object({

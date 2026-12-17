@@ -9,10 +9,9 @@ import {
 import AccountMenu from "./AccountMenu.vue";
 import { useHealth } from "./data";
 import Profile from "./Profile.vue";
-import Connections from "./Connections.vue";
+import { cloud } from "../cloud";
 import { incoming, joining } from "./invitations";
-import { notice } from "./connections";
-const connections = ref<InstanceType<typeof Connections>>();
+import { notice, sync, working } from "./connections";
 import { useRoute } from "vue-router";
 const h = useHealth(),
   route = useRoute();
@@ -46,10 +45,32 @@ function warn(e: BeforeUnloadEvent) {
 function online() {
   if (h.pending) void h.flush();
 }
+// Keep the inbox up to date even when its page is closed.
+function refreshInbox(event?: Event) {
+  if (
+    document.hidden ||
+    document.querySelector("dialog[open]") ||
+    working.value ||
+    joining.value ||
+    h.pending ||
+    route.path === "/family-links"
+  )
+    return;
+  void sync(event ? "list" : "check");
+}
+let timer: number;
+if (cloud) {
+  timer = window.setInterval(refreshInbox, 60000);
+  document.addEventListener("visibilitychange", refreshInbox);
+  window.addEventListener("online", refreshInbox);
+}
 window.addEventListener("online", online);
 window.addEventListener("beforeunload", warn);
 onUnmounted(() => {
   clearTimeout(timeout);
+  clearInterval(timer);
+  document.removeEventListener("visibilitychange", refreshInbox);
+  window.removeEventListener("online", refreshInbox);
   window.removeEventListener("online", online);
   window.removeEventListener("beforeunload", warn);
 });
@@ -66,10 +87,7 @@ onUnmounted(() => {
         ><component :is="l.icon" />{{ l.title }}</RouterLink
       >
     </nav>
-    <div class="flex items-center gap-4">
-      <Connections ref="connections" />
-      <AccountMenu />
-    </div>
+    <AccountMenu />
   </header>
   <div
     v-if="h.error || feedback"
@@ -79,7 +97,10 @@ onUnmounted(() => {
     {{ h.error || feedback }}
     <button v-if="h.error && h.pending" @click="h.flush()">Retry</button>
   </div>
-  <div v-if="incoming.length || notice" class="inbox">
+  <div
+    v-if="route.path !== '/family-links' && (incoming.length || notice)"
+    class="inbox"
+  >
     <span role="status">{{
       notice
         ? "Check your family links"
@@ -87,7 +108,7 @@ onUnmounted(() => {
           ? "1 family invitation"
           : incoming.length + " family invitations"
     }}</span>
-    <button @click="connections?.open()">Review</button>
+    <RouterLink to="/family-links" @click="h.panel = false">Review</RouterLink>
   </div>
   <main>
     <RouterView :key="route.path" /><button
@@ -112,7 +133,7 @@ onUnmounted(() => {
   justify-content: center;
   gap: 14px;
 }
-.inbox button {
+.inbox a {
   color: var(--sea);
   text-decoration: underline;
 }
