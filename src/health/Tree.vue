@@ -23,8 +23,17 @@ import { useHealth, portrait, type Member } from "./data";
 import { surnameColours } from "./surnameColours";
 import { generationRows } from "./generations";
 import Edit from "./Edit.vue";
+import SharedProfiles from "./SharedProfiles.vue";
+import { useImportedFamily } from "./importFamily";
+import { sync, type Connection } from "./connections";
 const h = useHealth();
-const cardColours = computed(() => surnameColours(h.data.members));
+const { members, opened, failed } = useImportedFamily(() => h.data.members);
+function select(id: string) {
+  const source = get(id)?.source;
+  if (source) opened.value = source;
+  else h.show(id);
+}
+const cardColours = computed(() => surnameColours(members.value));
 const { dimensions, setCenter, findNode, fitView, zoomIn, zoomOut, viewport } =
   useVueFlow();
 const nodes = shallowRef<Node[]>([]);
@@ -39,10 +48,9 @@ const generations = ref(0);
 function savePositions() {
   routeLinks();
   const positions = Object.fromEntries(
-    nodes.value.map(({ id, position }) => [
-      id,
-      { x: position.x, y: position.y },
-    ]),
+    nodes.value
+      .filter((n) => !get(n.id)?.source)
+      .map(({ id, position }) => [id, { x: position.x, y: position.y }]),
   );
   void h.save({ ...h.data, positions });
 }
@@ -53,8 +61,7 @@ function resetLayout(reverse = false) {
   arrange();
 }
 function centreTree() {
-  const self =
-    h.data.members.find((m) => m.role === "You") ?? h.data.members[0];
+  const self = members.value.find((m) => m.role === "You") ?? members.value[0];
   const focus = self && findNode(self.id);
   if (!focus) return fit();
   const { width, height } = focus.dimensions;
@@ -94,7 +101,7 @@ function routeLinks() {
   });
 }
 function arrange() {
-  const { self, rows, relatives } = generationRows(h.data.members);
+  const { self, rows, relatives } = generationRows(members.value);
   generations.value = rows.length;
   const occupied = Object.values(h.data.positions ?? {});
   function place(id: string, x: number, y: number) {
@@ -138,7 +145,7 @@ function arrange() {
         : get(source).name + " is a parent of " + get(target).name,
     });
   }
-  for (const child of h.data.members) {
+  for (const child of members.value) {
     for (const parent of new Set(child.parents)) {
       if (parent !== child.id && ids.has(parent)) link(parent, child.id);
     }
@@ -155,13 +162,13 @@ function arrange() {
 watch(
   () =>
     JSON.stringify(
-      h.data.members.map((m) => [m.id, m.role, m.parents, m.momId, m.dadId]),
+      members.value.map((m) => [m.id, m.role, m.parents, m.momId, m.dadId]),
     ),
   arrange,
   { immediate: true },
 );
-function get(id: string) {
-  return h.data.members.find((p) => p.id === id)!;
+function get(id: string): Member & { source?: Connection } {
+  return members.value.find((p) => p.id === id)!;
 }
 const count = (p: Member) =>
   p.entries.filter((e) => e.group === "Conditions").length;
@@ -177,9 +184,7 @@ function matches(p: Member) {
     <div class="toolbar flex items-center justify-between">
       <div>
         <h1>Family tree</h1>
-        <p>
-          {{ h.data.members.length }} members · {{ generations }} generations
-        </p>
+        <p>{{ members.length }} members · {{ generations }} generations</p>
       </div>
       <div class="flex gap-3">
         <label class="search"
@@ -204,6 +209,9 @@ function matches(p: Member) {
         >Relationship to you</span
       >
     </div>
+    <p v-if="failed" role="status">
+      Some shared profiles could not load. Refresh Family links to retry.
+    </p>
     <div class="canvas">
       <VueFlow
         v-model:nodes="nodes"
@@ -214,7 +222,7 @@ function matches(p: Member) {
         :delete-key-code="null"
         @node-drag-stop="savePositions"
         @nodes-initialized="centreTree"
-        @node-click="h.show($event.node.id)"
+        @node-click="select($event.node.id)"
       >
         <template #node-member="{ id }">
           <template v-for="side in sides" :key="side">
@@ -222,10 +230,11 @@ function matches(p: Member) {
             <Handle :id="side" type="target" :position="side" />
           </template>
           <button
+            v-if="get(id)"
             class="card"
             :style="{ background: cardColours.get(id) }"
             :class="{ picked: id === h.selected, dim: !matches(get(id)) }"
-            @click="h.show(id)"
+            @click.stop="select(id)"
           >
             <div class="member-photo">
               <img :src="portrait(id, get(id).avatar)" alt="" />
@@ -239,7 +248,8 @@ function matches(p: Member) {
             <b>{{ get(id).name }}</b><span
               >{{ get(id).role }} · {{ ageOf(get(id)) ?? "Age unknown" }}</span
             >
-            <small
+            <small v-if="get(id).source">View shared profiles</small
+            ><small v-else
               ><span class="dot" />{{ count(get(id)) || "No" }} condition{{
                 count(get(id)) === 1 ? "" : "s"
               }}</small
@@ -249,7 +259,7 @@ function matches(p: Member) {
         </template>
       </VueFlow>
       <div v-if="query" class="results">
-        {{ h.data.members.filter(matches).length }} matches
+        {{ members.filter(matches).length }} matches
       </div>
       <div class="controls">
         <button aria-label="Zoom out" @click="zoomOut()"><Minus /></button
@@ -277,6 +287,14 @@ function matches(p: Member) {
         </button>
       </div>
     </div>
+    <SharedProfiles
+      v-if="opened"
+      :link="opened"
+      @close="
+        opened = undefined;
+        sync();
+      "
+    />
     <Edit v-if="adding" @close="adding = false" />
   </section>
 </template>

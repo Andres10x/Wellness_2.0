@@ -114,7 +114,7 @@ begin
     'entries',case when k.medical then array(select jsonb_build_object('group',e->>'group','name',e->>'name','detail',e->>'detail')
       from jsonb_array_elements(m->'entries') e) else '{}'::jsonb[] end))
     into result from jsonb_array_elements(t.body->'members') m where m->>'id'=any(visible);
-  return jsonb_build_object('version',t.version,'members',coalesce(result,'[]'),'role',k.privilege,'medical',k.medical);
+  return jsonb_build_object('viewerId',case when k.sender_member=any(visible) then k.sender_member end,'version',t.version,'members',coalesce(result,'[]'),'role',k.privilege,'medical',k.medical);
 end $$;
 revoke all on function public.kin_access(text,text,text,uuid,text,boolean,text[],boolean) from public,anon;
 revoke all on function public.kin_shared(uuid,text,integer,text,text,integer,text,text,text) from public,anon;

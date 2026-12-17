@@ -168,6 +168,7 @@ export async function sync(
     } else links.value = simulate(op, person, address, link, access);
     return true;
   } catch {
+    if (op === "list") links.value = [];
     notice.value =
       op === "list"
         ? "Unable to load connections. Try refreshing."
@@ -187,6 +188,7 @@ type SharedMember = {
   entries: SharedEntry[];
 };
 export type SharedTree = {
+  viewerId: string | null;
   members: SharedMember[];
   role: Access["role"];
   medical: boolean;
@@ -274,6 +276,7 @@ export async function sharedTree(
     localStorage.setItem(key, JSON.stringify(tree));
   }
   return {
+    viewerId: selected(pair.member) ? pair.member : null,
     version: tree.sharedVersion ?? 0,
     role,
     medical,

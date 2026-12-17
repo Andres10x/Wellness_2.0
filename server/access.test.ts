@@ -33,7 +33,7 @@ test("shared profiles enforce scope, privilege, medical consent, revocation and 
     )
   ).rows;
   const run = (args = "") =>
-    db.query<{ data: { members: { name: string }[] } }>(
+    db.query<{ data: { viewerId: string; members: { name: string }[] } }>(
       `select kin_shared('${id}'${args}) data`,
     );
   const access = (role: string, all = true) =>
@@ -43,6 +43,7 @@ test("shared profiles enforce scope, privilege, medical consent, revocation and 
   await login(1);
   await assert.rejects(run());
   await db.exec(`select * from kin_access('accept','x','','${id}')`);
+  assert.equal((await run()).rows[0].data.viewerId, "x");
   assert.deepEqual((await run()).rows[0].data.members, [
     { id: "x", name: "Visible", role: "Son", parents: [], entries: [] },
   ]);

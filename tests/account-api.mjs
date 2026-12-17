@@ -22,6 +22,8 @@ try {
     access: { role: "Private", all: false, ids: [], medical: false },
   };
   let accepts = 0;
+  let connected;
+  let sharedRequests = 0;
   await p.route("https://kinwell.invalid/**", async (route) => {
     const request = route.request(),
       path = new URL(request.url()).pathname;
@@ -34,6 +36,32 @@ try {
         token_type: "bearer",
         user,
       });
+    if (path === "/rest/v1/rpc/kin_shared") {
+      sharedRequests++;
+      return send({
+        viewerId: "me",
+        role: "Viewer",
+        medical: false,
+        version: 1,
+        members: [
+          { id: "7", name: "Owner", parents: [], role: "You", entries: [] },
+          {
+            id: "me",
+            name: "Recipient",
+            parents: [],
+            role: "Sibling",
+            entries: [],
+          },
+          {
+            id: "a",
+            name: "Shared Aunt",
+            parents: [],
+            role: "Aunt",
+            entries: [],
+          },
+        ],
+      });
+    }
     if (path === "/auth/v1/user") return send(user);
     if (path === "/rest/v1/health_trees") {
       if (request.method() === "GET") return send(row ? [row] : []);
@@ -61,7 +89,7 @@ try {
           return route.fulfill({ status: 409, json: { message: "retry" } });
         return send([{ ...invitation, member: person, state: "Connected" }]);
       }
-      return send([invitation]);
+      return send([connected ?? invitation]);
     }
     return route.abort();
   });
@@ -106,6 +134,32 @@ try {
   await click("Accept invitation");
   await p.getByText(/Connected · Test Relative/).waitFor();
   assert.equal(accepts, 2);
+  connected = {
+    ...invitation,
+    member: row.body.members[1].id,
+    state: "Connected",
+    access: { ...invitation.access, role: "Viewer", all: true },
+  };
+  await p.reload();
+  const cards = p.locator(".card");
+  await cards.filter({ hasText: "Test Relative" }).waitFor();
+  if (!process.env.LEGACY_LINKS) {
+    await cards.filter({ hasText: "Shared Aunt" }).waitFor();
+    assert.equal(await cards.count(), 3);
+  }
+  assert.equal(row.body.members.length, 2);
+  connected.access = invitation.access;
+  row.body.members.pop();
+  await p.reload();
+  await cards.filter({ hasText: "Linked relative" }).waitFor();
+  await p.waitForFunction(
+    () => document.querySelectorAll(".card").length === 2,
+  );
+  await p.reload();
+  await cards.filter({ hasText: "Linked relative" }).waitFor();
+  assert.equal(row.body.members.length, 2);
+  assert.equal(row.body.members[1].id, connected.member);
+  assert.equal(sharedRequests, process.env.LEGACY_LINKS ? 0 : 1);
   console.log(
     "Mock sign-in, onboarding, invitation profile, retry and acceptance passed",
   );

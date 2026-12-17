@@ -3,9 +3,27 @@ import { localDay } from "./dates";
 import { ref, watch } from "vue";
 import Home from "./Home.vue";
 import { cloud, ready, owner, expiredLink } from "../cloud";
-import { email, sync } from "./connections";
+import { email, links, sync } from "./connections";
 import { useHealth } from "./data";
 const h = useHealth();
+// Accepted links already carry the stable member ID for this account.
+watch(links, (list) => {
+  const members = [...h.data.members];
+  for (const link of list) {
+    const id = link.member;
+    if (link.state !== "Connected" || !id || members.some((m) => m.id === id))
+      continue;
+    members.push({
+      id,
+      name: "Linked relative",
+      role: "Other relative",
+      parents: [],
+      entries: [],
+    });
+  }
+  if (members.length !== h.data.members.length)
+    void h.save({ ...h.data, members });
+});
 const loaded = ref(false),
   setup = ref(false),
   busy = ref(false);
