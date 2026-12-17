@@ -4,6 +4,8 @@ import { Users, RefreshCw, X } from "lucide-vue-next";
 import { cloud } from "../cloud";
 import {
   type Connection,
+  accessReady,
+  privateAccess,
   demo,
   demos,
   email,
@@ -79,7 +81,7 @@ function open() {
   sync();
 }
 async function invite() {
-  const grant = picker.value?.value();
+  const grant = accessReady.value ? picker.value?.value() : privateAccess();
   const member = person.value,
     recipient = address.value.trim().toLowerCase();
   if (!grant || !(await ready())) return;
@@ -145,10 +147,13 @@ function draft(to: string) {
         Sign out
       </button>
     </div>
-    <p>
+    <p v-if="accessReady">
       Private links share account emails only. Other levels share names and
       relationships after acceptance. Dates, documents and wearable data stay
       private.
+    </p>
+    <p v-else>
+      Profile sharing is unavailable. New links share account emails only.
     </p>
     <p role="alert">{{ notice }}</p>
     <div v-for="l in links" :key="l.id" class="linkbox">
@@ -160,7 +165,7 @@ function draft(to: string) {
           "Invitation to connect"
         }}
       </p>
-      <p>
+      <p v-if="accessReady">
         {{ l.manager ? "Access you grant" : "Your access" }} ·
         {{ l.access.role }}
       </p>
@@ -260,7 +265,7 @@ function draft(to: string) {
           </option>
         </select></label
       >
-      <AccessPicker ref="picker" />
+      <AccessPicker v-if="accessReady" ref="picker" />
       <p v-if="cloud">
         Creates an in-app invitation for seven days. Use the email draft to
         notify your relative.

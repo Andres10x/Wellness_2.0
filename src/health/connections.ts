@@ -45,6 +45,7 @@ type Action = "permissions" | "list" | "invite" | "accept" | "remove";
 export const links = ref<Connection[]>([]);
 export const notice = ref("");
 export const working = ref(false);
+export const accessReady = ref(!cloud);
 type Pair = {
   access?: Access;
   id: string;
@@ -134,19 +135,36 @@ export async function sync(
   try {
     if (cloud) {
       if (!owner.value) throw Error();
-      const { data } = await cloud
-        .rpc("kin_access", {
-          op,
-          person,
-          address,
-          link: link ?? null,
-          privilege_name: access.role,
-          entire: access.all,
-          chosen: access.ids,
-          records: access.medical,
-        })
-        .throwOnError();
-      links.value = data;
+      const { data, error } = await cloud.rpc("kin_access", {
+        op,
+        person,
+        address,
+        link: link ?? null,
+        privilege_name: access.role,
+        entire: access.all,
+        chosen: access.ids,
+        records: access.medical,
+      });
+      if (
+        error?.code === "PGRST202" &&
+        op !== "permissions" &&
+        access.role === "Private"
+      ) {
+        // Keep basic links usable before the migration. Never downgrade a grant.
+        accessReady.value = false;
+        const legacy = await cloud
+          .rpc("kin_connections", { op, person, address, link: link ?? null })
+          .throwOnError();
+        links.value = legacy.data.map((item: Connection) => ({
+          ...item,
+          manager: false,
+          access: privateAccess(),
+        }));
+      } else {
+        if (error) throw error;
+        accessReady.value = true;
+        links.value = data;
+      }
     } else links.value = simulate(op, person, address, link, access);
     return true;
   } catch {

@@ -40,7 +40,17 @@ try {
       row = request.postDataJSON();
       return send([{ version: row.version }]);
     }
-    if (path === "/rest/v1/rpc/kin_access") {
+    if (path === "/rest/v1/rpc/kin_access" && process.env.LEGACY_LINKS)
+      return route.fulfill({
+        status: 404,
+        json: { code: "PGRST202", message: "Function unavailable" },
+      });
+    if (
+      path ===
+      (process.env.LEGACY_LINKS
+        ? "/rest/v1/rpc/kin_connections"
+        : "/rest/v1/rpc/kin_access")
+    ) {
       const { op, person, link } = request.postDataJSON();
       if (op === "accept") {
         assert.equal(link, invitation.id);
@@ -74,6 +84,8 @@ try {
   await p.setViewportSize({ width: 390, height: 850 });
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Family links");
+  if (process.env.LEGACY_LINKS)
+    await p.getByText(/Profile sharing is unavailable/).waitFor();
   await click("Add member to accept");
   await click("Close dialog");
   await click("Add member to accept");
