@@ -54,6 +54,8 @@ const member = z.object({
   name: z.string().trim().min(1).max(45),
   age: z.number().int().min(0).max(120),
   role: z.string().trim().min(1).max(28),
+  momName: z.string().trim().max(45).optional(),
+  dadName: z.string().trim().max(45).optional(),
   parents: z.array(z.string()).max(2),
   entries: z.array(entry),
 });

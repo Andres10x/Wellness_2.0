@@ -29,10 +29,20 @@ try {
     );
     const lines = page.locator(".vue-flow__edge-path");
     assert.equal(await lines.count(), 8);
-    assert.equal(
-      await lines.first().evaluate((el) => getComputedStyle(el).stroke),
-      "rgb(96, 96, 96)",
-    );
+    const style = async (selector) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => {
+          const css = getComputedStyle(el);
+          return [css.stroke, css.strokeDasharray];
+        });
+    const mom = await style(".mom .vue-flow__edge-path");
+    const dad = await style(".dad .vue-flow__edge-path");
+    assert.notEqual(mom[0], dad[0]);
+    assert.notEqual(mom[1], dad[1]);
+    assert.equal(mom[0], (await style(".line-key .mom path"))[0]);
+    assert.equal(dad[0], (await style(".line-key .dad path"))[0]);
     assert.ok((await parent.boundingBox()).y < centre.y);
     await flip.click();
     await page.waitForFunction(() =>
@@ -117,6 +127,8 @@ try {
     await indirect.waitFor({ state: "detached" });
     await page.getByLabel("Edit profile").click();
     assert.equal(await relationship.inputValue(), "Child");
+    await page.getByLabel("Mom’s name").fill("Jane Example");
+    await page.getByLabel("Dad’s name").fill("John Example");
     await relationship.selectOption("Son");
     await page
       .locator("dialog [role=status]")
@@ -136,8 +148,29 @@ try {
     await flip.click();
     assert.ok((await child.boundingBox()).y < (await you.boundingBox()).y);
     assert.ok((await parent.boundingBox()).y > (await you.boundingBox()).y);
+    await child.click();
+    await page.getByLabel("Edit profile").click();
+    assert.equal(
+      await page.getByLabel("Mom’s name").inputValue(),
+      "Jane Example",
+    );
+    assert.equal(
+      await page.getByLabel("Dad’s name").inputValue(),
+      "John Example",
+    );
+    await page.getByText("Done").click();
+    if (width <= 960)
+      await page.locator("aside").getByLabel("Close profile").click();
     await page.getByLabel("My profile").click();
     await page.getByLabel("Edit profile").click();
+    assert.equal(
+      await page.getByLabel("Mom’s name").inputValue(),
+      "Laura Miller",
+    );
+    assert.equal(
+      await page.getByLabel("Dad’s name").inputValue(),
+      "David Miller",
+    );
     assert.equal(await relationship.isDisabled(), true);
     assert.equal(await relationship.inputValue(), "You");
     assert.deepEqual(errors, []);

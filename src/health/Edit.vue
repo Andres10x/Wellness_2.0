@@ -81,6 +81,18 @@ const previous = props.edit
 const name = ref(existing?.name ?? (props.edit ? p.name : "")),
   role = ref(self ? "You" : (previous ?? "")),
   age = ref<number | undefined>(props.edit ? p.age : undefined);
+// Only the user's own parent roles identify Mom and Dad unambiguously.
+function linkedName(role: string) {
+  if (!self) return "";
+  const matches = h.data.members.filter(
+    (m) => p.parents.includes(m.id) && m.role === role,
+  );
+  return matches.length === 1 ? matches[0].name : "";
+}
+const mother = linkedName("Mother"),
+  father = linkedName("Father");
+const momName = ref(props.edit ? (p.momName ?? mother) : "");
+const dadName = ref(props.edit ? (p.dadName ?? father) : "");
 const parents = ref<string[]>([]),
   group = ref<Entry["group"]>(existing?.group ?? "Conditions"),
   detail = ref(existing?.detail ?? ""),
@@ -104,7 +116,20 @@ function valid() {
   );
 }
 watch(
-  [avatar, name, role, age, parents, group, detail, known, onset, ongoing],
+  [
+    avatar,
+    name,
+    role,
+    age,
+    momName,
+    dadName,
+    parents,
+    group,
+    detail,
+    known,
+    onset,
+    ongoing,
+  ],
   () => {
     dirty.value = true;
     clearTimeout(timer);
@@ -143,6 +168,10 @@ function persist() {
       name: name.value,
       age: age.value!,
       role: role.value,
+      momName:
+        momName.value.trim() === mother ? undefined : momName.value.trim(),
+      dadName:
+        dadName.value.trim() === father ? undefined : dadName.value.trim(),
       parents: props.edit ? p.parents : parents.value,
       entries: props.edit ? p.entries : [],
     });
@@ -302,6 +331,21 @@ onBeforeUnmount(() => {
           Previous relationship was “{{ p.role }}”. Choose a listed option to
           save.
         </p>
+        <div class="grid grid-cols-2 gap-3">
+          <label
+            >Mom’s name<input
+              v-model="momName"
+              maxlength="45"
+              placeholder="Optional"
+          /></label>
+          <label
+            >Dad’s name<input
+              v-model="dadName"
+              maxlength="45"
+              placeholder="Optional"
+          /></label>
+        </div>
+        <p>Names are for this profile only. Family links stay unchanged.</p>
         <fieldset v-if="!edit">
           <legend>Parents in this tree (up to two)</legend>
           <label
