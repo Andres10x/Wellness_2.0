@@ -67,6 +67,10 @@ function remove(i: number) {
     >
       {{ link.state }} · {{ link.email }} · Records private
     </p>
+    <div v-if="person.lifeStatus === 'Deceased'">
+      <h3>Reported cause of death</h3>
+      <p class="wrap-anywhere">{{ person.causeOfDeath ?? "Not recorded" }}</p>
+    </div>
     <h3>Medical history</h3>
     <details v-for="(g, j) in groups" :key="g" :open="g === h.expanded">
       <summary>

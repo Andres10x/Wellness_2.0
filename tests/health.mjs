@@ -143,7 +143,10 @@ try {
     assert.equal(await mother.inputValue(), "7");
     await father.selectOption("8");
     const status = page.getByRole("combobox", { name: "Life status" });
+    const cause = page.getByLabel("Cause of death", { exact: true });
+    assert.equal(await cause.count(), 0);
     await status.selectOption("Deceased");
+    await cause.fill("  coronary   artery disease  ");
     assert.equal(await page.getByLabel("Age at death").inputValue(), "3");
     await relationship.selectOption("Son");
     await page
@@ -165,18 +168,39 @@ try {
     assert.ok((await child.boundingBox()).y < (await you.boundingBox()).y);
     assert.ok((await parent.boundingBox()).y > (await you.boundingBox()).y);
     assert.equal(await child.locator(".life-status").innerText(), "Deceased");
+    if (width === 1440) {
+      await page.getByRole("link", { name: "Health records" }).click();
+      await page.getByLabel("Search records").fill("coronary");
+      await page
+        .locator(".row")
+        .filter({ hasText: "Reported cause of death" })
+        .filter({ hasText: "Test Child" })
+        .waitFor();
+      await page.getByText("Family tree", { exact: true }).first().click();
+    }
     await child.click();
+    await page.locator("aside").getByText("Coronary artery disease").waitFor();
     await page
       .locator("aside")
       .getByText(/Deceased · Age at death 3/)
       .waitFor();
     await page.getByLabel("Edit profile").click();
     assert.equal(await status.inputValue(), "Deceased");
+    assert.equal(await cause.inputValue(), "Coronary artery disease");
     await status.selectOption("Alive");
+    assert.equal(await cause.count(), 0);
     assert.equal(await page.getByLabel("Mom’s name").inputValue(), "7");
     assert.equal(await page.getByLabel("Dad’s name").inputValue(), "8");
     await page.getByText("Done").click();
     await child.getByText("Alive").waitFor();
+    assert.ok(
+      await page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("kinwell.demo.v1")).members.find(
+            (m) => m.name === "Test Child",
+          ).causeOfDeath === undefined,
+      ),
+    );
     if (width <= 960)
       await page.locator("aside").getByLabel("Close profile").click();
     await page.getByLabel("My profile").click();

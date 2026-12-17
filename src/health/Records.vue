@@ -22,7 +22,17 @@ function toggle(t: string) {
 const rows = computed(() =>
   h.data.members
     .filter((m) => !mine.value || m.id === "7")
-    .flatMap((m) => m.entries.map((e) => ({ m, e })))
+    .flatMap((m) => {
+      const records: { m: typeof m; e: { group: string; name: string } }[] =
+        m.entries.map((e) => ({ m, e }));
+      if (m.lifeStatus === "Deceased" && m.causeOfDeath) {
+        records.push({
+          m,
+          e: { group: "Reported cause of death", name: m.causeOfDeath },
+        });
+      }
+      return records;
+    })
     .filter(({ m, e }) =>
       [m.name, e.group, e.name]
         .join(" ")
@@ -56,7 +66,7 @@ const rows = computed(() =>
           {{ m.name }}
           <p>{{ e.group }}</p>
         </div>
-        <b>{{ e.name }}</b>
+        <b class="wrap-anywhere">{{ e.name }}</b>
       </button></template
     >
     <template v-else

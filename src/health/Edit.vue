@@ -84,6 +84,31 @@ const name = ref(existing?.name ?? (props.edit ? p.name : "")),
 const lifeStatus = ref<Member["lifeStatus"]>(
   props.edit ? p.lifeStatus : undefined,
 );
+const causeOfDeath = ref(
+  lifeStatus.value === "Deceased" ? (p.causeOfDeath ?? "") : "",
+);
+const causes = computed(() =>
+  Array.from(
+    new Set([
+      ...catalog,
+      ...h.data.members.flatMap((m) =>
+        m.entries.filter((e) => e.group === "Conditions").map((e) => e.name),
+      ),
+      "Heart attack",
+      "Lung cancer",
+      "Pancreatic cancer",
+      "Pneumonia",
+      "Unknown",
+    ]),
+  ).sort((a, b) => a.localeCompare(b)),
+);
+function reportedCause() {
+  const value = causeOfDeath.value.trim().replace(/\s+/g, " ");
+  if (lifeStatus.value !== "Deceased" || !value) return undefined;
+  return (
+    causes.value.find((c) => c.toLowerCase() === value.toLowerCase()) ?? value
+  );
+}
 const linked = props.edit ? p.parents : [];
 // Older records have parent IDs without an explicit Mom or Dad designation.
 function initialParent(id: string | undefined, role: RegExp, other?: string) {
@@ -168,6 +193,7 @@ watch(
     role,
     age,
     lifeStatus,
+    causeOfDeath,
     momId,
     dadId,
     parents,
@@ -215,6 +241,7 @@ function persist() {
       name: name.value,
       age: age.value!,
       lifeStatus: lifeStatus.value,
+      causeOfDeath: reportedCause(),
       role: role.value,
       momId: momId.value || undefined,
       dadId: dadId.value || undefined,
@@ -365,6 +392,26 @@ onBeforeUnmount(() => {
             max="120"
             required
         /></label>
+        <template v-if="lifeStatus === 'Deceased'">
+          <label
+            >Cause of death
+            <input
+              v-model="causeOfDeath"
+              list="death-causes"
+              maxlength="120"
+              autocomplete="off"
+              placeholder="Select or enter a cause"
+              aria-describedby="cause-help"
+            />
+          </label>
+          <datalist id="death-causes">
+            <option v-for="cause in causes" :key="cause" :value="cause" />
+          </datalist>
+          <p id="cause-help">
+            Enter the reported cause. If uncertain, choose Unknown or leave
+            blank.
+          </p>
+        </template>
         <label
           >Relationship to you
           <select v-model="role" required :disabled="self">
