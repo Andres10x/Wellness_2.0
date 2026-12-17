@@ -606,3 +606,39 @@ fieldset {
     gap: 4px;
   }
 }
+
+.tree .vue-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+.tree .vue-flow__edge-path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke: #437389;
+}
+.tree .relative-link .vue-flow__edge-path {
+  stroke: #8054a4;
+  stroke-dasharray: 6 5;
+}
+.family-key,
+.family-key span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.family-key {
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 6px 14px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.family-key span::before {
+  content: "";
+  width: 24px;
+  border-top: 3px solid #437389;
+}
+.family-key .indirect::before {
+  border-top: 3px dashed #8054a4;
+}

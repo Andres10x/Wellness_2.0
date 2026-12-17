@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { VueFlow, useVueFlow, type Node } from "@vue-flow/core";
+import {
+  VueFlow,
+  Handle,
+  Position,
+  useVueFlow,
+  type Edge,
+  type Node,
+} from "@vue-flow/core";
 import { computed, ref, shallowRef, watch, nextTick } from "vue";
 import {
   Plus,
@@ -20,6 +27,8 @@ const cardColours = computed(() => surnameColours(h.data.members));
 const { dimensions, setCenter, findNode, fitView, zoomIn, zoomOut, viewport } =
   useVueFlow();
 const nodes = shallowRef<Node[]>([]);
+const edges = shallowRef<Edge[]>([]);
+const sides = Object.values(Position);
 const adding = ref(false),
   query = ref("");
 function fit() {
@@ -27,6 +36,7 @@ function fit() {
 }
 const generations = ref(0);
 function savePositions() {
+  routeLinks();
   const positions = Object.fromEntries(
     nodes.value.map(({ id, position }) => [
       id,
@@ -61,8 +71,29 @@ function centreTree() {
   );
   setCenter(x + width / 2, y + height / 2, { zoom });
 }
+// Pick the facing card edges again after a drag, including saved free-form layouts.
+function routeLinks() {
+  const positions = new Map(nodes.value.map((n) => [n.id, n.position]));
+  edges.value = edges.value.map((edge) => {
+    const a = positions.get(edge.source)!,
+      b = positions.get(edge.target)!;
+    const dx = b.x - a.x,
+      dy = b.y - a.y;
+    const [sourceHandle, targetHandle] =
+      Math.abs(dy) >= (innerWidth <= 600 ? 190 : 158)
+        ? dy > 0
+          ? [Position.Bottom, Position.Top]
+          : [Position.Top, Position.Bottom]
+        : Math.abs(dx) > 340
+          ? [Position.Bottom, Position.Bottom]
+          : dx > 0
+            ? [Position.Right, Position.Left]
+            : [Position.Left, Position.Right];
+    return { ...edge, sourceHandle, targetHandle };
+  });
+}
 function arrange() {
-  const { self, rows } = generationRows(h.data.members);
+  const { self, rows, relatives } = generationRows(h.data.members);
   generations.value = rows.length;
   const occupied = Object.values(h.data.positions ?? {});
   function place(id: string, x: number, y: number) {
@@ -90,6 +121,30 @@ function arrange() {
       data: p,
     })),
   );
+  const ids = new Set(nodes.value.map((n) => n.id));
+  const links: Edge[] = [];
+  function link(source: string, target: string, indirect = false) {
+    links.push({
+      id: JSON.stringify([source, target]),
+      source,
+      target,
+      type: indirect ? "default" : "smoothstep",
+      class: indirect ? "relative-link" : "parent-link",
+      selectable: false,
+      deletable: false,
+      ariaLabel: indirect
+        ? get(target).name + " · " + get(target).role + " to you"
+        : get(source).name + " is a parent of " + get(target).name,
+    });
+  }
+  for (const child of h.data.members) {
+    for (const parent of new Set(child.parents)) {
+      if (parent !== child.id && ids.has(parent)) link(parent, child.id);
+    }
+  }
+  for (const relative of relatives) link(self.id, relative.id, true);
+  edges.value = links;
+  routeLinks();
   nextTick(() => {
     requestAnimationFrame(centreTree);
   });
@@ -136,9 +191,20 @@ function matches(p: Member) {
         </button>
       </div>
     </div>
+    <div class="family-key" v-if="edges.length">
+      <span v-if="edges.some((e) => e.class === 'parent-link')"
+        >Parent and child</span
+      >
+      <span
+        class="indirect"
+        v-if="edges.some((e) => e.class === 'relative-link')"
+        >Relationship to you</span
+      >
+    </div>
     <div class="canvas">
       <VueFlow
         v-model:nodes="nodes"
+        :edges="edges"
         :min-zoom="0.15"
         :max-zoom="2"
         :nodes-connectable="false"
@@ -148,6 +214,10 @@ function matches(p: Member) {
         @node-click="h.show($event.node.id)"
       >
         <template #node-member="{ id }">
+          <template v-for="side in sides" :key="side">
+            <Handle :id="side" type="source" :position="side" />
+            <Handle :id="side" type="target" :position="side" />
+          </template>
           <button
             class="card"
             :style="{ background: cardColours.get(id) }"

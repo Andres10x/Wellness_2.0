@@ -37,12 +37,36 @@ try {
     assert.ok(
       Math.abs(centre.y + centre.height / 2 - canvas.y - canvas.height / 2) < 2,
     );
-    const connectors = page.locator(
-      ".tree .vue-flow__edge, .tree .vue-flow__handle, .tree .line-key",
-    );
-    assert.equal(await connectors.count(), 0);
+    const connectors = page.locator(".tree .vue-flow__edge-path");
+    const indirect = page.locator(".relative-link .vue-flow__edge-path");
+    async function checkLinks(count) {
+      await page.waitForFunction(
+        (n) =>
+          document.querySelectorAll(".tree .vue-flow__edge-path").length === n,
+        count,
+      );
+      assert.ok(
+        await connectors.evaluateAll((paths) =>
+          paths.every(
+            (p) =>
+              p.getTotalLength() > 0 &&
+              getComputedStyle(p).stroke !== "none" &&
+              parseFloat(getComputedStyle(p).strokeWidth) >= 2,
+          ),
+        ),
+      );
+    }
+    await checkLinks(8);
+    const originalPath = await connectors.first().getAttribute("d");
     assert.ok((await parent.boundingBox()).y < centre.y);
     await flip.click();
+    await page.waitForFunction(
+      (d) =>
+        document
+          .querySelector(".tree .vue-flow__edge-path")
+          .getAttribute("d") !== d,
+      originalPath,
+    );
     assert.equal(await flip.getAttribute("aria-pressed"), "true");
     assert.ok((await parent.boundingBox()).y > centre.y);
     await flip.click();
@@ -109,7 +133,8 @@ try {
       .locator("dialog [role=status]")
       .filter({ hasText: "Saved" })
       .waitFor();
-    assert.equal(await connectors.count(), 0);
+    await checkLinks(9);
+    await indirect.waitFor({ state: "attached" });
     const mother = page.getByLabel("Mom’s name");
     const father = page.getByLabel("Dad’s name");
     await mother.selectOption("7");
@@ -120,7 +145,8 @@ try {
       .filter({ hasText: "Test Miller Clark" })
       .waitFor();
     assert.equal(await page.locator(".card").count(), 9);
-    assert.equal(await connectors.count(), 0);
+    await indirect.waitFor({ state: "detached" });
+    await checkLinks(9);
     await page.getByLabel("Edit profile").click();
     assert.equal(await relationship.inputValue(), "Child");
     assert.equal(await mother.inputValue(), "7");
@@ -145,7 +171,7 @@ try {
     const child = page
       .locator(".card")
       .filter({ hasText: "Test Miller Clark" });
-    assert.equal(await connectors.count(), 0);
+    await checkLinks(10);
     assert.ok((await child.boundingBox()).y > (await you.boundingBox()).y);
     await flip.click();
     assert.ok((await child.boundingBox()).y < (await you.boundingBox()).y);
@@ -236,7 +262,7 @@ try {
             (m) => m.name === "Test Miller Clark",
           ).parents.length === 1,
       );
-      assert.equal(await connectors.count(), 0);
+      await checkLinks(9);
     }
     assert.deepEqual(errors, []);
     console.log(width, "passed");
