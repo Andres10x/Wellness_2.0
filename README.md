@@ -110,3 +110,16 @@ Demo mode saves files in unencrypted IndexedDB (`kinwell.procedures`) separately
 For verified accounts, apply `supabase/migrations/20261218000000_procedure_documents.sql` once before enabling uploads. Verify the private bucket and owner-folder policies with two test accounts. Check for overlapping storage policies that grant broader access. The tree stores metadata only. Failed saves or interrupted deletions can leave unlinked objects. Reconcile these against saved records before any cleanup. Preserve the bucket and back up tree metadata before rollback because older clients may discard unknown fields on save.
 
 With the demo server running, run `node tests/procedures.mjs` for browser checks and `npm test` for simulated storage policy checks.
+
+### My profile and wearables
+
+Open **My profile** from the account menu. Edit the existing name, age and photo, view account email or open personal medical history. Use fictional information and synthetic device readings only.
+
+- Web users can enter totals or import a UTF-8 CSV (64 KB maximum) with the header `date,steps,sleepMinutes` and rows such as `2026-01-02,7100,450`. Use whole numbers, one row per local date. Leave a metric blank to preserve its saved value. Review before saving. Remove a day from the history to free space when the 366-day limit is reached.
+- Native builds read the last seven days on request. Sync Apple Watch to Apple Health, or enable health sharing from a supported ring or tracker app to Apple Health or Android Health Connect. Grant read access to steps and sleep. Availability varies by device, metric and companion app. Repeat the sync to refresh. Manage permissions in the phone’s health settings.
+- Sleep uses local noon-to-noon windows ending on the displayed day. Overlapping sleep intervals count once. Awake and in-bed stages are excluded. Sessions without stages use session length as an estimate. Missing readings are excluded from averages. Today's totals may be partial.
+- Only confirmed totals are stored in the existing owner-scoped tree or unencrypted browser demo storage. No new database migration is needed. Older clients may drop the optional habits field when saving. Back up test records before rolling back.
+
+Run the native setup above and use `npm run mobile`. The sync hook adds the read purpose and HealthKit entitlement to fresh iOS projects and removes unrelated Android plugin permissions. In Xcode verify the signing team, provisioned app ID and HealthKit capability, including for custom entitlement files. Inspect the merged Android manifest for READ_STEPS and READ_SLEEP only among health permissions. Test denied, partial and granted access on test devices before distributing. Review the prototype privacy notice and complete clinical data privacy and regulatory review before any real use.
+
+Run `node tests/habits.mjs` against the demo server. It covers simulated native responses and the web flow. The mocked account test uses `VITE_SUPABASE_URL=https://mock.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npx vite --port 5193` and `node tests/autosave.mjs`.

@@ -74,6 +74,18 @@ try {
   await page.reload();
   await page.getByText(/4 of 4 completed/).waitFor();
   const menu = page.getByRole("button", { name: "Account menu" });
+  await menu.click();
+  await page.getByRole("button", { name: "My profile" }).click();
+  await page
+    .locator(".mine .identity")
+    .getByText(/test@example.com/)
+    .waitFor();
+  await page.getByText("Enter daily totals").click();
+  await page.getByLabel("Steps", { exact: true }).fill("6721");
+  await page.getByText("Save day").click();
+  await page.getByText("Saved", { exact: true }).waitFor();
+  assert.equal(row.body.habits[0].steps, 6721);
+  await page.getByRole("link", { name: "Preventive care" }).click();
   const logout = page.getByRole("button", { name: "Log out" });
   await menu.click();
   await logout.waitFor();

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useRouter } from "vue-router";
 import { ref, onUnmounted } from "vue";
 import { ChevronDown, LogOut, UserRound } from "lucide-vue-next";
 import { cloud } from "../cloud";
 import { portrait, useHealth } from "./data";
 
 const h = useHealth();
+const router = useRouter();
 const root = ref<HTMLElement>();
 const trigger = ref<HTMLButtonElement>();
 const open = ref(false);
@@ -26,7 +28,8 @@ function close() {
 }
 function profile() {
   close();
-  h.show("7");
+  h.panel = false;
+  void router.push("/profile");
 }
 async function logout() {
   if (!cloud || busy.value) return;

@@ -201,6 +201,7 @@ try {
     if (width <= 960)
       await page.locator("aside").getByLabel("Close profile").click();
     await page.getByLabel("My profile").click();
+    await page.waitForURL("**/#/profile");
     await page.getByLabel("Edit profile").click();
     assert.equal(await page.getByLabel("Mom’s name").inputValue(), "6");
     assert.equal(await page.getByLabel("Dad’s name").inputValue(), "5");
@@ -216,6 +217,7 @@ try {
     if (width === 1440) {
       await page.getByLabel("Full name").fill("Emma Example");
       await page.getByText("Done").click();
+      await page.getByRole("link", { name: "Family tree" }).click();
       assert.notEqual(
         await colour(page.locator(".card").filter({ hasText: "Emma Example" })),
         familyColour,

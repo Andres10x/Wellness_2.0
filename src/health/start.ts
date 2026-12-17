@@ -16,6 +16,7 @@ async function start() {
     history: createWebHashHistory(),
     routes: [
       { path: "/", component: Tree },
+      { path: "/profile", component: () => import("./MyProfile.vue") },
       { path: "/records", component: Records },
       { path: "/prevention", component: Records },
       { path: "/:rest(.*)", redirect: "/" },

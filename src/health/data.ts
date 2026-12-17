@@ -1,3 +1,4 @@
+import { daily } from "./habits";
 import { cloud, owner } from "../cloud";
 import { demo, demos } from "./connections";
 import { createAvatar } from "@dicebear/core";
@@ -178,6 +179,7 @@ export function portrait(id: string, avatar?: Member["avatar"]) {
   return cache.get(id)!;
 }
 const schema = z.object({
+  habits: z.array(daily).max(366).optional(),
   members: z.array(member).min(1),
   tasks: z.array(z.string()),
   positions: z

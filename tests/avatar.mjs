@@ -9,6 +9,7 @@ try {
     const account = page.locator(".account img");
     const edit = async () => {
       await page.getByLabel("My profile").click();
+      await page.waitForURL("**/#/profile");
       await page.getByLabel("Edit profile").click();
     };
     await edit();
@@ -30,7 +31,7 @@ try {
     await page.reload();
     await edit();
     assert.equal(await choice.getAttribute("aria-pressed"), "true");
-    const file = page.locator("input[type=file]");
+    const file = page.getByLabel("Picture file");
     await file.setInputFiles({
       name: "invalid.jpg",
       mimeType: "image/jpeg",
@@ -54,10 +55,13 @@ try {
       await page.locator(".identity img").getAttribute("src"),
       photo,
     );
+    await page.getByText("Done").click();
+    await page.getByRole("link", { name: "Family tree" }).click();
     assert.equal(
       await page.locator(".card.picked img").getAttribute("src"),
       photo,
     );
+    await edit();
     await page.getByRole("button", { name: "Reset", exact: true }).click();
     await saved.waitFor();
     assert.equal(await account.getAttribute("src"), original);
