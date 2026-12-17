@@ -19,9 +19,11 @@ import {
   Check,
 } from "lucide-vue-next";
 import { useHealth, portrait, type Member } from "./data";
+import { surnameColours } from "./surnameColours";
 import { generationRows } from "./generations";
 import Edit from "./Edit.vue";
 const h = useHealth();
+const cardColours = computed(() => surnameColours(h.data.members));
 const {
   dimensions,
   setCenter,
@@ -248,6 +250,7 @@ function matches(p: Member) {
         <template #node-member="{ id }">
           <button
             class="card"
+            :style="{ backgroundColor: cardColours.get(id) }"
             :class="{ picked: id === h.selected, dim: !matches(get(id)) }"
             @click="h.show(id)"
           >

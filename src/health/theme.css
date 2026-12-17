@@ -212,7 +212,7 @@ textarea,
 }
 .card > span {
   font-size: 13px;
-  color: var(--muted);
+  color: #435871;
   font-weight: 450;
 }
 .card small {

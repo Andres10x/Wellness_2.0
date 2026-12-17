@@ -19,6 +19,15 @@ try {
     const flip = page.getByRole("button", { name: "Flip generations" });
     const you = page.locator(".card").filter({ hasText: "Emma Miller" });
     const parent = page.locator(".card").filter({ hasText: "David Miller" });
+    const colour = (card) =>
+      card.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const familyColour = await colour(you);
+    assert.notEqual(familyColour, "rgb(255, 255, 255)");
+    assert.equal(await colour(parent), familyColour);
+    assert.notEqual(
+      await colour(page.locator(".card").filter({ hasText: "Rose Miller" })),
+      await colour(page.locator(".card").filter({ hasText: "Alice Clark" })),
+    );
     const canvas = await page.locator(".vue-flow").boundingBox();
     const centre = await you.boundingBox();
     assert.ok(
@@ -174,6 +183,10 @@ try {
     if (width === 1440) {
       await page.getByLabel("Full name").fill("Emma Example");
       await page.getByText("Done").click();
+      assert.notEqual(
+        await colour(page.locator(".card").filter({ hasText: "Emma Example" })),
+        familyColour,
+      );
       await child.click();
       await page.getByLabel("Edit profile").click();
       assert.match(
