@@ -16,6 +16,7 @@ try {
     if (process.env.CAPTURE)
       await page.screenshot({ path: "/tmp/kin" + width + ".png" });
     assert.equal(await page.locator(".card").count(), 8);
+    assert.equal(await page.locator(".life-status").count(), 0);
     const flip = page.getByRole("button", { name: "Flip generations" });
     const you = page.locator(".card").filter({ hasText: "Emma Miller" });
     const parent = page.locator(".card").filter({ hasText: "David Miller" });
@@ -141,6 +142,9 @@ try {
     assert.equal(await relationship.inputValue(), "Child");
     assert.equal(await mother.inputValue(), "7");
     await father.selectOption("8");
+    const status = page.getByRole("combobox", { name: "Life status" });
+    await status.selectOption("Deceased");
+    assert.equal(await page.getByLabel("Age at death").inputValue(), "3");
     await relationship.selectOption("Son");
     await page
       .locator("dialog [role=status]")
@@ -160,11 +164,19 @@ try {
     await flip.click();
     assert.ok((await child.boundingBox()).y < (await you.boundingBox()).y);
     assert.ok((await parent.boundingBox()).y > (await you.boundingBox()).y);
+    assert.equal(await child.locator(".life-status").innerText(), "Deceased");
     await child.click();
+    await page
+      .locator("aside")
+      .getByText(/Deceased · Age at death 3/)
+      .waitFor();
     await page.getByLabel("Edit profile").click();
+    assert.equal(await status.inputValue(), "Deceased");
+    await status.selectOption("Alive");
     assert.equal(await page.getByLabel("Mom’s name").inputValue(), "7");
     assert.equal(await page.getByLabel("Dad’s name").inputValue(), "8");
     await page.getByText("Done").click();
+    await child.getByText("Alive").waitFor();
     if (width <= 960)
       await page.locator("aside").getByLabel("Close profile").click();
     await page.getByLabel("My profile").click();

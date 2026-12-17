@@ -264,9 +264,16 @@ function matches(p: Member) {
               type="target"
               :position="flipped ? Position.Top : Position.Bottom"
             />
-            <img :src="portrait(id, get(id).avatar)" alt="" /><b>{{
-              get(id).name
-            }}</b
+            <div class="member-photo">
+              <img :src="portrait(id, get(id).avatar)" alt="" />
+              <span
+                v-if="get(id).lifeStatus"
+                class="life-status"
+                :class="{ deceased: get(id).lifeStatus === 'Deceased' }"
+                >{{ get(id).lifeStatus }}</span
+              >
+            </div>
+            <b>{{ get(id).name }}</b
             ><span>{{ get(id).role }} · {{ get(id).age }}</span>
             <small
               ><span class="dot" />{{ count(get(id)) || "No" }} condition{{

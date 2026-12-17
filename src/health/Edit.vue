@@ -3,7 +3,7 @@ import { computed, ref, onMounted, watch, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import AvatarPicker from "./AvatarPicker.vue";
 import { X } from "lucide-vue-next";
-import { useHealth, groups, catalog, type Entry } from "./data";
+import { useHealth, groups, catalog, type Entry, type Member } from "./data";
 const props = defineProps<{
   record?: boolean;
   index?: number;
@@ -81,6 +81,9 @@ const previous = props.edit
 const name = ref(existing?.name ?? (props.edit ? p.name : "")),
   role = ref(self ? "You" : (previous ?? "")),
   age = ref<number | undefined>(props.edit ? p.age : undefined);
+const lifeStatus = ref<Member["lifeStatus"]>(
+  props.edit ? p.lifeStatus : undefined,
+);
 const linked = props.edit ? p.parents : [];
 // Older records have parent IDs without an explicit Mom or Dad designation.
 function initialParent(id: string | undefined, role: RegExp, other?: string) {
@@ -164,6 +167,7 @@ watch(
     name,
     role,
     age,
+    lifeStatus,
     momId,
     dadId,
     parents,
@@ -210,6 +214,7 @@ function persist() {
       avatar: avatar.value,
       name: name.value,
       age: age.value!,
+      lifeStatus: lifeStatus.value,
       role: role.value,
       momId: momId.value || undefined,
       dadId: dadId.value || undefined,
@@ -345,7 +350,15 @@ onBeforeUnmount(() => {
         />
         <label>Full name<input v-model="name" required maxlength="45" /></label>
         <label
-          >Age<input
+          >Life status<select v-model="lifeStatus">
+            <option :value="undefined">Unspecified</option>
+            <option>Alive</option>
+            <option>Deceased</option>
+          </select></label
+        >
+        <label
+          >{{ lifeStatus === "Deceased" ? "Age at death" : "Age"
+          }}<input
             v-model.number="age"
             type="number"
             min="0"

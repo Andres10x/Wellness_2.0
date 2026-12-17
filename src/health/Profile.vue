@@ -45,7 +45,17 @@ function remove(i: number) {
       <img :src="portrait(person.id, person.avatar)" alt="" />
       <div>
         <h2>{{ person.name }}</h2>
-        <p>{{ person.role }} · {{ person.age }} years old</p>
+        <p>
+          {{ person.role }} ·
+          <template v-if="person.lifeStatus === 'Deceased'"
+            >Deceased · Age at death {{ person.age }}</template
+          >
+          <template v-else
+            >{{ person.age }} years old{{
+              person.lifeStatus ? " · Alive" : ""
+            }}</template
+          >
+        </p>
       </div>
       <button aria-label="Edit profile" @click="mode = 'person'">
         <Pencil />

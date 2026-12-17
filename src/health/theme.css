@@ -195,6 +195,27 @@ textarea,
   cursor: grab;
   padding: 10px;
 }
+.member-photo {
+  position: relative;
+  flex-shrink: 0;
+}
+.life-status {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 12px;
+  background: #d1fae5;
+  color: #065f46;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.life-status.deceased {
+  background: #475569;
+  color: white;
+}
 .card img {
   width: 52px;
   height: 52px;
