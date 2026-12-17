@@ -112,6 +112,15 @@ const visibleKey = computed(() =>
     edges.value.some((edge) => edge.data?.kind === kind),
   ),
 );
+function parentLine(child: Member, source: string, selfId: string): LineKind {
+  if (source === child.momId) return "mom";
+  if (source === child.dadId) return "dad";
+  if (source === selfId) return "child";
+  const role = get(source).role;
+  if (/mother$/i.test(role)) return "mom";
+  if (/father$/i.test(role)) return "dad";
+  return "parent";
+}
 function arrange() {
   const { self, rows, relatives } = generationRows(h.data.members);
   generations.value = rows.length;
@@ -145,16 +154,7 @@ function arrange() {
     p.parents
       .filter((source) => get(source))
       .map((source) => ({
-        ...line(
-          source === self.id
-            ? "child"
-            : /mother$/i.test(get(source).role)
-              ? "mom"
-              : /father$/i.test(get(source).role)
-                ? "dad"
-                : "parent",
-          true,
-        ),
+        ...line(parentLine(p, source, self.id), true),
         id: source + "-" + p.id,
         source,
         target: p.id,
@@ -180,7 +180,10 @@ function arrange() {
   });
 }
 watch(
-  () => JSON.stringify(h.data.members.map((m) => [m.id, m.role, m.parents])),
+  () =>
+    JSON.stringify(
+      h.data.members.map((m) => [m.id, m.role, m.parents, m.momId, m.dadId]),
+    ),
   arrange,
   { immediate: true },
 );

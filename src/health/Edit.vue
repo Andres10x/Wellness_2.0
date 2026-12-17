@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, onBeforeUnmount } from "vue";
+import { computed, ref, onMounted, watch, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import AvatarPicker from "./AvatarPicker.vue";
 import { X } from "lucide-vue-next";
@@ -81,25 +81,60 @@ const previous = props.edit
 const name = ref(existing?.name ?? (props.edit ? p.name : "")),
   role = ref(self ? "You" : (previous ?? "")),
   age = ref<number | undefined>(props.edit ? p.age : undefined);
-// Only the user's own parent roles identify Mom and Dad unambiguously.
-function linkedName(role: string) {
-  if (!self) return "";
+const linked = props.edit ? p.parents : [];
+// Older records have parent IDs without an explicit Mom or Dad designation.
+function initialParent(id: string | undefined, role: RegExp, other?: string) {
+  if (id && linked.includes(id)) return id;
   const matches = h.data.members.filter(
-    (m) => p.parents.includes(m.id) && m.role === role,
+    (m) => linked.includes(m.id) && m.id !== other && role.test(m.role),
   );
-  return matches.length === 1 ? matches[0].name : "";
+  return matches.length === 1 ? matches[0].id : "";
 }
-const mother = linkedName("Mother"),
-  father = linkedName("Father");
-const momName = ref(props.edit ? (p.momName ?? mother) : "");
-const dadName = ref(props.edit ? (p.dadName ?? father) : "");
-const parents = ref<string[]>([]),
-  group = ref<Entry["group"]>(existing?.group ?? "Conditions"),
+const momId = ref(initialParent(p.momId, /mother$/i, p.dadId));
+const dadId = ref(initialParent(p.dadId, /father$/i, momId.value));
+const initialMom = momId.value,
+  initialDad = dadId.value;
+const unassigned = ref(
+  linked.filter((id) => id !== momId.value && id !== dadId.value),
+);
+const parents = computed(() =>
+  [...unassigned.value, momId.value, dadId.value].filter(Boolean),
+);
+const group = ref<Entry["group"]>(existing?.group ?? "Conditions"),
   detail = ref(existing?.detail ?? ""),
   known = ref(""),
   onset = ref<number>(),
   ongoing = ref("");
 const memberId = props.edit || props.record ? p.id : crypto.randomUUID();
+const candidates = computed(() => {
+  // A parent must never be the person being edited or their descendant.
+  const children = new Map<string, string[]>();
+  for (const m of h.data.members) {
+    for (const parent of m.parents) {
+      if (!children.has(parent)) children.set(parent, []);
+      children.get(parent)!.push(m.id);
+    }
+  }
+  const excluded = new Set([memberId]);
+  for (const id of excluded) {
+    for (const child of children.get(id) ?? []) excluded.add(child);
+  }
+  return h.data.members
+    .filter((m) => !excluded.has(m.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+});
+function options(current: string, other: string) {
+  return candidates.value.filter(
+    (m) =>
+      m.id !== other &&
+      (current || parents.value.length < 2 || unassigned.value.includes(m.id)),
+  );
+}
+function assignParent() {
+  unassigned.value = unassigned.value.filter(
+    (id) => id !== momId.value && id !== dadId.value,
+  );
+}
 const form = ref<HTMLFormElement>();
 const incomplete = ref(false);
 const dirty = ref(false);
@@ -121,8 +156,8 @@ watch(
     name,
     role,
     age,
-    momName,
-    dadName,
+    momId,
+    dadId,
     parents,
     group,
     detail,
@@ -168,11 +203,11 @@ function persist() {
       name: name.value,
       age: age.value!,
       role: role.value,
-      momName:
-        momName.value.trim() === mother ? undefined : momName.value.trim(),
-      dadName:
-        dadName.value.trim() === father ? undefined : dadName.value.trim(),
-      parents: props.edit ? p.parents : parents.value,
+      momId: momId.value || undefined,
+      dadId: dadId.value || undefined,
+      momName: props.edit && momId.value === initialMom ? p.momName : undefined,
+      dadName: props.edit && dadId.value === initialDad ? p.dadName : undefined,
+      parents: parents.value,
       entries: props.edit ? p.entries : [],
     });
   }
@@ -331,34 +366,51 @@ onBeforeUnmount(() => {
           Previous relationship was “{{ p.role }}”. Choose a listed option to
           save.
         </p>
-        <div class="grid grid-cols-2 gap-3">
+        <fieldset>
+          <legend>Parents in this tree</legend>
           <label
-            >Mom’s name<input
-              v-model="momName"
-              maxlength="45"
-              placeholder="Optional"
-          /></label>
+            >Mom’s name
+            <select v-model="momId" @change="assignParent">
+              <option value="">Not selected</option>
+              <option
+                v-for="m in options(momId, dadId)"
+                :key="m.id"
+                :value="m.id"
+              >
+                {{ m.name }} · {{ m.role }} · {{ m.age }}
+              </option>
+            </select>
+          </label>
+          <p v-if="edit && !momId && p.momName">
+            Previously entered for Mom: {{ p.momName }}
+          </p>
           <label
-            >Dad’s name<input
-              v-model="dadName"
-              maxlength="45"
-              placeholder="Optional"
-          /></label>
-        </div>
-        <p>Names are for this profile only. Family links stay unchanged.</p>
-        <fieldset v-if="!edit">
-          <legend>Parents in this tree (up to two)</legend>
-          <label
-            class="choice"
-            v-for="m in h.data.members.filter((m) => m.id !== memberId)"
-            :key="m.id"
-            ><input
-              type="checkbox"
-              :value="m.id"
-              v-model="parents"
-              :disabled="parents.length >= 2 && !parents.includes(m.id)"
-            />{{ m.name }}</label
-          >
+            >Dad’s name
+            <select v-model="dadId" @change="assignParent">
+              <option value="">Not selected</option>
+              <option
+                v-for="m in options(dadId, momId)"
+                :key="m.id"
+                :value="m.id"
+              >
+                {{ m.name }} · {{ m.role }} · {{ m.age }}
+              </option>
+            </select>
+          </label>
+          <p v-if="edit && !dadId && p.dadName">
+            Previously entered for Dad: {{ p.dadName }}
+          </p>
+          <label v-for="id in unassigned" :key="id" class="choice">
+            <input type="checkbox" v-model="unassigned" :value="id" />
+            Keep linked parent
+            {{
+              h.data.members.find((m) => m.id === id)?.name ?? "(unavailable)"
+            }}
+          </label>
+          <p>
+            Choose existing family members to update the tree. Add missing
+            relatives first.
+          </p>
         </fieldset>
       </template>
       <p v-if="h.error" role="alert">{{ h.error }}</p>

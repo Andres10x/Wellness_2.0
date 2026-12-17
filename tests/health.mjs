@@ -120,15 +120,18 @@ try {
       await indirect.evaluate((el) => getComputedStyle(el).strokeDasharray),
       "none",
     );
-    await page.locator("fieldset").getByText("Emma Miller").click();
+    const mother = page.getByLabel("Mom’s name");
+    const father = page.getByLabel("Dad’s name");
+    await mother.selectOption("7");
+    assert.equal(await father.locator('option[value="7"]').count(), 0);
     await page.getByText("Done").click();
     await page.locator(".card").filter({ hasText: "Test Child" }).waitFor();
     assert.equal(await page.locator(".card").count(), 9);
     await indirect.waitFor({ state: "detached" });
     await page.getByLabel("Edit profile").click();
     assert.equal(await relationship.inputValue(), "Child");
-    await page.getByLabel("Mom’s name").fill("Jane Example");
-    await page.getByLabel("Dad’s name").fill("John Example");
+    assert.equal(await mother.inputValue(), "7");
+    await father.selectOption("8");
     await relationship.selectOption("Son");
     await page
       .locator("dialog [role=status]")
@@ -142,7 +145,7 @@ try {
       .waitFor();
     const child = page.locator(".card").filter({ hasText: "Test Child" });
     await page.waitForFunction(
-      () => document.querySelectorAll(".vue-flow__edge-path").length === 9,
+      () => document.querySelectorAll(".vue-flow__edge-path").length === 10,
     );
     assert.ok((await child.boundingBox()).y > (await you.boundingBox()).y);
     await flip.click();
@@ -150,29 +153,37 @@ try {
     assert.ok((await parent.boundingBox()).y > (await you.boundingBox()).y);
     await child.click();
     await page.getByLabel("Edit profile").click();
-    assert.equal(
-      await page.getByLabel("Mom’s name").inputValue(),
-      "Jane Example",
-    );
-    assert.equal(
-      await page.getByLabel("Dad’s name").inputValue(),
-      "John Example",
-    );
+    assert.equal(await page.getByLabel("Mom’s name").inputValue(), "7");
+    assert.equal(await page.getByLabel("Dad’s name").inputValue(), "8");
     await page.getByText("Done").click();
     if (width <= 960)
       await page.locator("aside").getByLabel("Close profile").click();
     await page.getByLabel("My profile").click();
     await page.getByLabel("Edit profile").click();
+    assert.equal(await page.getByLabel("Mom’s name").inputValue(), "6");
+    assert.equal(await page.getByLabel("Dad’s name").inputValue(), "5");
+    assert.equal(await mother.locator('option[value="7"]').count(), 0);
     assert.equal(
-      await page.getByLabel("Mom’s name").inputValue(),
-      "Laura Miller",
-    );
-    assert.equal(
-      await page.getByLabel("Dad’s name").inputValue(),
-      "David Miller",
+      await father.locator("option").filter({ hasText: "Test Child" }).count(),
+      0,
     );
     assert.equal(await relationship.isDisabled(), true);
     assert.equal(await relationship.inputValue(), "You");
+    if (width === 1440) {
+      await page.getByLabel("Full name").fill("Emma Example");
+      await page.getByText("Done").click();
+      await child.click();
+      await page.getByLabel("Edit profile").click();
+      assert.match(
+        await mother.locator("option:checked").innerText(),
+        /Emma Example/,
+      );
+      await father.selectOption("");
+      await page.getByText("Done").click();
+      await page.waitForFunction(
+        () => document.querySelectorAll(".vue-flow__edge-path").length === 9,
+      );
+    }
     assert.deepEqual(errors, []);
     console.log(width, "passed");
     await page.close();
