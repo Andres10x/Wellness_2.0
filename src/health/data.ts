@@ -52,6 +52,7 @@ const member = z.object({
     .optional(),
   id: z.string(),
   name: z.string().trim().min(1).max(45),
+  surnameCount: z.union([z.literal(1), z.literal(2)]).optional(),
   causeOfDeath: z.string().trim().min(1).max(120).optional(),
   lifeStatus: z.enum(["Alive", "Deceased"]).optional(),
   age: z.number().int().min(0).max(120),

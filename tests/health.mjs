@@ -107,7 +107,7 @@ try {
     await page.locator("input").first().check();
     await page.getByText("Family tree", { exact: true }).first().click();
     await page.getByText("Add member").click();
-    await page.getByLabel("Full name").fill("Test Child");
+    await page.getByLabel("Full name").fill("Test Miller Clark");
     await page.getByLabel("Age", { exact: true }).fill("3");
     const relationship = page.getByRole("combobox", {
       name: "Relationship to you",
@@ -135,7 +135,10 @@ try {
     await mother.selectOption("7");
     assert.ok(await father.locator('option[value="7"]').isDisabled());
     await page.getByText("Done").click();
-    await page.locator(".card").filter({ hasText: "Test Child" }).waitFor();
+    await page
+      .locator(".card")
+      .filter({ hasText: "Test Miller Clark" })
+      .waitFor();
     assert.equal(await page.locator(".card").count(), 9);
     await indirect.waitFor({ state: "detached" });
     await page.getByLabel("Edit profile").click();
@@ -156,10 +159,12 @@ try {
     await page.reload();
     await page
       .locator(".card")
-      .filter({ hasText: "Test Child" })
+      .filter({ hasText: "Test Miller Clark" })
       .filter({ hasText: "Son" })
       .waitFor();
-    const child = page.locator(".card").filter({ hasText: "Test Child" });
+    const child = page
+      .locator(".card")
+      .filter({ hasText: "Test Miller Clark" });
     await page.waitForFunction(
       () => document.querySelectorAll(".vue-flow__edge-path").length === 10,
     );
@@ -174,10 +179,20 @@ try {
       await page
         .locator(".row")
         .filter({ hasText: "Reported cause of death" })
-        .filter({ hasText: "Test Child" })
+        .filter({ hasText: "Test Miller Clark" })
         .waitFor();
       await page.getByText("Family tree", { exact: true }).first().click();
     }
+    const split = await child.evaluate(
+      (el) => getComputedStyle(el).backgroundImage,
+    );
+    const clarkColour = await colour(
+      page.locator(".card").filter({ hasText: "Alice Clark" }),
+    );
+    assert.equal(
+      split,
+      `linear-gradient(90deg, ${familyColour} 50%, ${clarkColour} 50%)`,
+    );
     await child.click();
     await page.locator("aside").getByText("Coronary artery disease").waitFor();
     await page
@@ -188,16 +203,20 @@ try {
     assert.equal(await status.inputValue(), "Deceased");
     assert.equal(await cause.inputValue(), "Coronary artery disease");
     await status.selectOption("Alive");
+    await page
+      .getByRole("combobox", { name: "Surname colours" })
+      .selectOption({ label: "One · Clark" });
     assert.equal(await cause.count(), 0);
     assert.equal(await page.getByLabel("Mom’s name").inputValue(), "7");
     assert.equal(await page.getByLabel("Dad’s name").inputValue(), "8");
     await page.getByText("Done").click();
     await child.getByText("Alive").waitFor();
+    assert.equal(await colour(child), clarkColour);
     assert.ok(
       await page.evaluate(
         () =>
           JSON.parse(localStorage.getItem("kinwell.demo.v1")).members.find(
-            (m) => m.name === "Test Child",
+            (m) => m.name === "Test Miller Clark",
           ).causeOfDeath === undefined,
       ),
     );
@@ -210,7 +229,7 @@ try {
     assert.ok(await mother.locator('option[value="7"]').isDisabled());
     const descendant = father
       .locator("option")
-      .filter({ hasText: "Test Child" });
+      .filter({ hasText: "Test Miller Clark" });
     assert.ok(await descendant.isDisabled());
     assert.match(await descendant.innerText(), /Already a descendant/);
     assert.equal(await father.locator("option").count(), 10);

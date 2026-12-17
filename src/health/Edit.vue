@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, watch, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
+import { surnameParts } from "./surnameColours";
 import AvatarPicker from "./AvatarPicker.vue";
 import { X } from "lucide-vue-next";
 import { useHealth, groups, catalog, type Entry, type Member } from "./data";
@@ -81,6 +82,10 @@ const previous = props.edit
 const name = ref(existing?.name ?? (props.edit ? p.name : "")),
   role = ref(self ? "You" : (previous ?? "")),
   age = ref<number | undefined>(props.edit ? p.age : undefined);
+const surnameCount = ref<Member["surnameCount"]>(
+  props.edit ? p.surnameCount : undefined,
+);
+const surnames = computed(() => surnameParts(name.value));
 const lifeStatus = ref<Member["lifeStatus"]>(
   props.edit ? p.lifeStatus : undefined,
 );
@@ -192,6 +197,7 @@ watch(
     name,
     role,
     age,
+    surnameCount,
     lifeStatus,
     causeOfDeath,
     momId,
@@ -240,6 +246,8 @@ function persist() {
       avatar: avatar.value,
       name: name.value,
       age: age.value!,
+      surnameCount:
+        surnames.value.length === 2 ? surnameCount.value : undefined,
       lifeStatus: lifeStatus.value,
       causeOfDeath: reportedCause(),
       role: role.value,
@@ -376,6 +384,18 @@ onBeforeUnmount(() => {
           v-model:busy="preparing"
         />
         <label>Full name<input v-model="name" required maxlength="45" /></label>
+        <label v-if="surnames.length === 2"
+          >Surname colours
+          <select v-model="surnameCount">
+            <option :value="undefined">
+              Automatic · Match family surnames
+            </option>
+            <option :value="1">One · {{ surnames[1] }}</option>
+            <option :value="2">
+              Two · {{ surnames[0] }} / {{ surnames[1] }}
+            </option>
+          </select>
+        </label>
         <label
           >Life status<select v-model="lifeStatus">
             <option :value="undefined">Unspecified</option>

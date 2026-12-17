@@ -250,7 +250,7 @@ function matches(p: Member) {
         <template #node-member="{ id }">
           <button
             class="card"
-            :style="{ backgroundColor: cardColours.get(id) }"
+            :style="{ background: cardColours.get(id) }"
             :class="{ picked: id === h.selected, dim: !matches(get(id)) }"
             @click="h.show(id)"
           >
