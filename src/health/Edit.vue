@@ -2,6 +2,8 @@
 import { computed, ref, onMounted, watch, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import { surnameParts } from "./surnameColours";
+import { attachFile, downloadFile } from "./procedureFiles";
+import { cloud } from "../cloud";
 import AvatarPicker from "./AvatarPicker.vue";
 import { X } from "lucide-vue-next";
 import { useHealth, groups, catalog, type Entry, type Member } from "./data";
@@ -183,6 +185,52 @@ const changed = ref(false);
 const avatar = ref(props.edit ? p.avatar : undefined);
 const preparing = ref(false);
 const closing = ref(false);
+const procedureDate = ref(existing?.procedureDate ?? "");
+const report = ref(existing?.document);
+const fileError = ref("");
+async function uploadReport(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file || preparing.value) return;
+  fileError.value = "";
+  if (!form.value?.reportValidity() || !valid()) {
+    fileError.value = "Enter a record name before attaching a document.";
+    return;
+  }
+  preparing.value = true;
+  try {
+    report.value = await attachFile(file);
+    dirty.value = true;
+    persist();
+  } catch (error) {
+    fileError.value = error instanceof Error ? error.message : "Upload failed.";
+  } finally {
+    preparing.value = false;
+  }
+}
+async function downloadReport() {
+  if (!report.value) return;
+  fileError.value = "";
+  try {
+    await downloadFile(report.value);
+  } catch {
+    fileError.value = "Document unavailable. Check your connection and retry.";
+  }
+}
+function removeReport() {
+  if (!form.value?.reportValidity() || !valid()) return;
+  if (
+    confirm(
+      "Remove this document from the procedure and delete its stored file?",
+    )
+  ) {
+    report.value = undefined;
+    dirty.value = true;
+    persist();
+    fileError.value = "";
+  }
+}
 let timer: number;
 function valid() {
   return Boolean(
@@ -205,6 +253,7 @@ watch(
     parents,
     group,
     detail,
+    procedureDate,
     known,
     onset,
     ongoing,
@@ -238,6 +287,11 @@ function persist() {
       group: group.value,
       name: name.value,
       detail: notes,
+      procedureDate:
+        group.value === "Procedures"
+          ? procedureDate.value || undefined
+          : undefined,
+      document: group.value === "Procedures" ? report.value : undefined,
     });
     void h.update({ ...p, entries });
   } else {
@@ -288,7 +342,7 @@ function leave() {
 const removeGuard = useRouter().beforeEach(leave);
 function warn(e: BeforeUnloadEvent) {
   persist();
-  if (dirty.value || h.pending) {
+  if (preparing.value || dirty.value || h.pending) {
     e.preventDefault();
     e.returnValue = true;
   }
@@ -311,7 +365,11 @@ onBeforeUnmount(() => {
     aria-labelledby="dialogTitle"
     @cancel.prevent="finish(true)"
   >
-    <form :inert="closing" ref="form" @submit.prevent="finish()">
+    <form
+      :inert="closing || (record && preparing)"
+      ref="form"
+      @submit.prevent="finish()"
+    >
       <div class="flex justify-between items-center">
         <h2 id="dialogTitle">
           {{
@@ -331,7 +389,7 @@ onBeforeUnmount(() => {
       <p>{{ record ? p.name + " · " : "" }}Use fictional information only.</p>
       <template v-if="record">
         <label
-          >Category<select v-model="group">
+          >Category<select v-model="group" :disabled="!!report">
             <option v-for="g in groups" :key="g">{{ g }}</option>
           </select></label
         >
@@ -347,6 +405,43 @@ onBeforeUnmount(() => {
         <datalist id="catalog">
           <option v-for="c in catalog" :key="c">{{ c }}</option>
         </datalist>
+        <template v-if="group === 'Procedures'">
+          <label
+            >Procedure date<input
+              type="date"
+              v-model="procedureDate"
+              min="0001-01-01"
+              max="9999-12-31"
+          /></label>
+          <fieldset>
+            <legend>Hospital or doctor’s document</legend>
+            <p>
+              PDF, JPEG or PNG · Up to 5 MB ·
+              {{
+                cloud
+                  ? "Private to your account"
+                  : "Stored in this browser only"
+              }}
+            </p>
+            <template v-if="report">
+              <p class="wrap-anywhere">{{ report.name }}</p>
+              <div class="flex gap-2">
+                <button type="button" class="secondary" @click="downloadReport">
+                  Download
+                </button>
+                <button type="button" @click="removeReport">Remove file</button>
+              </div>
+              <p>Remove the file before changing category.</p>
+            </template>
+            <label v-else
+              >Attach document<input
+                type="file"
+                accept="application/pdf,image/jpeg,image/png"
+                @change="uploadReport"
+            /></label>
+            <p v-if="fileError" role="alert">{{ fileError }}</p>
+          </fieldset>
+        </template>
         <template v-if="group === 'Conditions' && !existing">
           <label
             >Is the age at first record known?<select v-model="known" required>
@@ -506,13 +601,15 @@ onBeforeUnmount(() => {
       <p v-if="h.error" role="alert">{{ h.error }}</p>
       <p v-else role="status">
         {{
-          dirty && incomplete
-            ? "Complete the required fields to autosave."
-            : dirty || h.saving
-              ? "Saving…"
-              : changed
-                ? "Saved"
-                : "Changes save automatically."
+          record && preparing
+            ? "Uploading document…"
+            : dirty && incomplete
+              ? "Complete the required fields to autosave."
+              : dirty || h.saving
+                ? "Saving…"
+                : changed
+                  ? "Saved"
+                  : "Changes save automatically."
         }}
       </p>
       <button :disabled="preparing" class="primary w-full">

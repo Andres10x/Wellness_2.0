@@ -26,7 +26,13 @@ function entries(g: string) {
     .filter((e) => e.group === g);
 }
 function remove(i: number) {
-  if (confirm("Remove this record?"))
+  if (
+    confirm(
+      person.value.entries[i].document
+        ? "Delete this procedure and its attached document?"
+        : "Remove this record?",
+    )
+  )
     h.update({
       ...person.value,
       entries: person.value.entries.filter((_, j) => i !== j),
@@ -86,6 +92,8 @@ function remove(i: number) {
           "
         >
           <b>{{ e.name }}</b>
+          <p v-if="e.procedureDate">{{ e.procedureDate }}</p>
+          <p v-if="e.document">Document attached · Edit to download</p>
           <p>{{ e.detail || "No notes" }}</p></button
         ><button :aria-label="'Remove ' + e.name" @click="remove(e.i)">
           <Trash2 />

@@ -4,6 +4,7 @@ import { createAvatar } from "@dicebear/core";
 import * as personas from "@dicebear/personas";
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
+import { attachment, deleteFile, type Attachment } from "./procedureFiles";
 import { z } from "zod";
 export const groups = [
   "Conditions",
@@ -37,6 +38,8 @@ export const catalog = [
 const entry = z.object({
   group: z.enum(groups),
   name: z.string().trim().min(1).max(70),
+  procedureDate: z.iso.date().optional(),
+  document: attachment.optional(),
   detail: z.string().max(240),
 });
 export type Entry = z.infer<typeof entry>;
@@ -235,12 +238,21 @@ export const useHealth = defineStore("health", () => {
   const pending = ref(false);
   const saved = ref(false);
   let active: Promise<boolean> | undefined;
+  const retired = new Map<string, Attachment>();
+  function documents(members: Member[]) {
+    return members.flatMap((m) =>
+      m.entries.flatMap((e) => (e.document ? [e.document] : [])),
+    );
+  }
   function save(next: z.infer<typeof schema>) {
     const result = schema.safeParse(next);
     if (!result.success) {
       error.value = "Check the required fields before saving.";
       return Promise.resolve(false);
     }
+    // Only remove replaced files after the new snapshot is durable.
+    for (const doc of documents(data.value.members)) retired.set(doc.id, doc);
+    for (const doc of documents(result.data.members)) retired.delete(doc.id);
     data.value = result.data;
     pending.value = true;
     return flush();
@@ -277,6 +289,14 @@ export const useHealth = defineStore("health", () => {
           }
           version = row.version;
         } else localStorage.setItem(key, JSON.stringify(clean));
+        if (clean === data.value && retired.size) {
+          const obsolete = [...retired.values()];
+          retired.clear();
+          const results = await Promise.allSettled(obsolete.map(deleteFile));
+          if (results.some((result) => result.status === "rejected"))
+            error.value =
+              "Record saved, but a removed document may remain in storage.";
+        }
         pending.value = clean !== data.value;
       }
       saved.value = true;

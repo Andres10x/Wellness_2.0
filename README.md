@@ -100,3 +100,13 @@ For the simulated slow-write and retry test, run the confirmation test server ab
 
 ### Profile pictures
 Open a member’s profile, select Edit profile and choose an illustration or upload a JPG, PNG or WebP up to 10 MB. Reset restores the original illustration. Use fictional images only. The browser center-crops and re-encodes the image as a 160 × 160 JPEG. Only the thumbnail is saved in the tree, which has a shared 1 MiB database limit. Family links do not share pictures. Run `node tests/avatar.mjs` against the local demo.
+
+### Procedure dates and documents
+
+Use fictional files only. In Add record or Edit record, choose Procedures, enter a name and optionally select a date and one PDF, PNG or JPEG up to 5 MB. Reopen the record to download or remove the file. File signature checks do not scan for malware.
+
+Demo mode saves files in unencrypted IndexedDB (`kinwell.procedures`) separately from localStorage. Clearing only the tree leaves files behind. Clearing browser data can permanently remove demo files.
+
+For verified accounts, apply `supabase/migrations/20261218000000_procedure_documents.sql` once before enabling uploads. Verify the private bucket and owner-folder policies with two test accounts. Check for overlapping storage policies that grant broader access. The tree stores metadata only. Failed saves or interrupted deletions can leave unlinked objects. Reconcile these against saved records before any cleanup. Preserve the bucket and back up tree metadata before rollback because older clients may discard unknown fields on save.
+
+With the demo server running, run `node tests/procedures.mjs` for browser checks and `npm test` for simulated storage policy checks.

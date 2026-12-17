@@ -54,6 +54,20 @@ grant all on storage.objects to authenticated;`);
   await db.exec(
     readFileSync("supabase/migrations/20261212000000_wellness.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261218000000_procedure_documents.sql",
+      "utf8",
+    ),
+  );
+  assert.deepEqual(
+    (
+      await db.query(
+        "select public,file_size_limit from storage.buckets where id='procedure-documents'",
+      )
+    ).rows,
+    [{ public: false, file_size_limit: 5242880 }],
+  );
   const a = crypto.randomUUID(),
     b = crypto.randomUUID();
   await db.exec(`insert into auth.users values ('${a}'),('${b}'); set role authenticated; set app.uid='${a}';
@@ -73,4 +87,26 @@ insert into storage.objects values ('wellness-docs','${a}/file');`);
     ),
     /row-level/,
   );
+  await db.exec(
+    `set app.uid='${a}'; insert into storage.objects values ('procedure-documents','${a}/report.pdf'); set app.uid='${b}'`,
+  );
+  const remove =
+    "delete from storage.objects where bucket_id='procedure-documents' returning name";
+  assert.equal(
+    (
+      await db.query(
+        "select name from storage.objects where bucket_id='procedure-documents'",
+      )
+    ).rows.length,
+    0,
+  );
+  assert.equal((await db.query(remove)).rows.length, 0);
+  await assert.rejects(
+    db.exec(
+      `insert into storage.objects values ('procedure-documents','${a}/other.pdf')`,
+    ),
+    /row-level/,
+  );
+  await db.exec(`set app.uid='${a}'`);
+  assert.equal((await db.query(remove)).rows.length, 1);
 });

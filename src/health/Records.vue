@@ -23,8 +23,10 @@ const rows = computed(() =>
   h.data.members
     .filter((m) => !mine.value || m.id === "7")
     .flatMap((m) => {
-      const records: { m: typeof m; e: { group: string; name: string } }[] =
-        m.entries.map((e) => ({ m, e }));
+      const records: {
+        m: typeof m;
+        e: { group: string; name: string; procedureDate?: string };
+      }[] = m.entries.map((e) => ({ m, e }));
       if (m.lifeStatus === "Deceased" && m.causeOfDeath) {
         records.push({
           m,
@@ -34,7 +36,7 @@ const rows = computed(() =>
       return records;
     })
     .filter(({ m, e }) =>
-      [m.name, e.group, e.name]
+      [m.name, e.group, e.name, e.procedureDate]
         .join(" ")
         .toLowerCase()
         .includes(q.value.toLowerCase()),
@@ -64,7 +66,9 @@ const rows = computed(() =>
         <img :src="portrait(m.id, m.avatar)" alt="" />
         <div>
           {{ m.name }}
-          <p>{{ e.group }}</p>
+          <p>
+            {{ e.group }}{{ e.procedureDate ? " · " + e.procedureDate : "" }}
+          </p>
         </div>
         <b class="wrap-anywhere">{{ e.name }}</b>
       </button></template
