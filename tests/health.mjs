@@ -123,7 +123,7 @@ try {
     const mother = page.getByLabel("Mom’s name");
     const father = page.getByLabel("Dad’s name");
     await mother.selectOption("7");
-    assert.equal(await father.locator('option[value="7"]').count(), 0);
+    assert.ok(await father.locator('option[value="7"]').isDisabled());
     await page.getByText("Done").click();
     await page.locator(".card").filter({ hasText: "Test Child" }).waitFor();
     assert.equal(await page.locator(".card").count(), 9);
@@ -162,11 +162,13 @@ try {
     await page.getByLabel("Edit profile").click();
     assert.equal(await page.getByLabel("Mom’s name").inputValue(), "6");
     assert.equal(await page.getByLabel("Dad’s name").inputValue(), "5");
-    assert.equal(await mother.locator('option[value="7"]').count(), 0);
-    assert.equal(
-      await father.locator("option").filter({ hasText: "Test Child" }).count(),
-      0,
-    );
+    assert.ok(await mother.locator('option[value="7"]').isDisabled());
+    const descendant = father
+      .locator("option")
+      .filter({ hasText: "Test Child" });
+    assert.ok(await descendant.isDisabled());
+    assert.match(await descendant.innerText(), /Already a descendant/);
+    assert.equal(await father.locator("option").count(), 10);
     assert.equal(await relationship.isDisabled(), true);
     assert.equal(await relationship.inputValue(), "You");
     if (width === 1440) {

@@ -119,16 +119,24 @@ const candidates = computed(() => {
   for (const id of excluded) {
     for (const child of children.get(id) ?? []) excluded.add(child);
   }
-  return h.data.members
-    .filter((m) => !excluded.has(m.id))
+  return [...h.data.members]
+    .map((m) => ({ ...m, descendant: excluded.has(m.id) }))
     .sort((a, b) => a.name.localeCompare(b.name));
 });
 function options(current: string, other: string) {
-  return candidates.value.filter(
-    (m) =>
-      m.id !== other &&
-      (current || parents.value.length < 2 || unassigned.value.includes(m.id)),
-  );
+  return candidates.value.map((m) => {
+    let reason = "";
+    if (m.id === memberId) reason = "This profile";
+    else if (m.descendant) reason = "Already a descendant";
+    else if (m.id === other) reason = "Already selected as the other parent";
+    else if (
+      !current &&
+      parents.value.length >= 2 &&
+      !unassigned.value.includes(m.id)
+    )
+      reason = "Two parents already linked";
+    return { ...m, reason };
+  });
 }
 function assignParent() {
   unassigned.value = unassigned.value.filter(
@@ -376,8 +384,9 @@ onBeforeUnmount(() => {
                 v-for="m in options(momId, dadId)"
                 :key="m.id"
                 :value="m.id"
+                :disabled="!!m.reason"
               >
-                {{ m.name }} · {{ m.role }} · {{ m.age }}
+                {{ m.name }} · {{ m.reason || m.role + " · " + m.age }}
               </option>
             </select>
           </label>
@@ -392,8 +401,9 @@ onBeforeUnmount(() => {
                 v-for="m in options(dadId, momId)"
                 :key="m.id"
                 :value="m.id"
+                :disabled="!!m.reason"
               >
-                {{ m.name }} · {{ m.role }} · {{ m.age }}
+                {{ m.name }} · {{ m.reason || m.role + " · " + m.age }}
               </option>
             </select>
           </label>
