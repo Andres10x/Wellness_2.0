@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localDay } from "./dates";
 import { ref, watch } from "vue";
 import Home from "./Home.vue";
 import { cloud, ready, owner, expiredLink } from "../cloud";
@@ -17,7 +18,7 @@ const login = ref(""),
   ),
   register = ref(false),
   name = ref(""),
-  age = ref<number>();
+  birthDate = ref("");
 watch(
   [ready, owner],
   async () => {
@@ -79,7 +80,7 @@ async function submit() {
               id: "7",
               role: "You",
               name: name.value,
-              age: age.value!,
+              birthDate: birthDate.value,
               entries: [],
               parents: [],
             },
@@ -136,12 +137,12 @@ async function submit() {
           maxlength="45"
           v-model.trim="name" /></label
       ><label
-        >Age<input
-          type="number"
+        >Date of birth<input
+          type="date"
           required
-          min="0"
-          max="120"
-          v-model.number="age" /></label
+          min="0001-01-01"
+          :max="localDay()"
+          v-model="birthDate" /></label
       ><button class="primary" :disabled="busy">Start my tree</button></template
     >
     <template v-else-if="!owner">

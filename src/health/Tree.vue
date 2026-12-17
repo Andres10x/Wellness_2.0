@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ageOf } from "./dates";
 import {
   VueFlow,
   Handle,
@@ -236,7 +237,7 @@ function matches(p: Member) {
               >
             </div>
             <b>{{ get(id).name }}</b><span
-              >{{ get(id).role }} · {{ get(id).age }}</span
+              >{{ get(id).role }} · {{ ageOf(get(id)) ?? "Age unknown" }}</span
             >
             <small
               ><span class="dot" />{{ count(get(id)) || "No" }} condition{{

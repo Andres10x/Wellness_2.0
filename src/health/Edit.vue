@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ageLabel, ageOf, localDay } from "./dates";
 import { computed, ref, onMounted, watch, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import { surnameParts } from "./surnameColours";
@@ -84,7 +85,8 @@ const previous = props.edit
   : undefined;
 const name = ref(existing?.name ?? (props.edit ? p.name : "")),
   role = ref(self ? "You" : (previous ?? "")),
-  age = ref<number | undefined>(props.edit ? p.age : undefined);
+  birthDate = ref(props.edit ? (p.birthDate ?? "") : ""),
+  deathDate = ref(props.edit ? (p.deathDate ?? "") : "");
 const surnameCount = ref<Member["surnameCount"]>(
   props.edit ? p.surnameCount : undefined,
 );
@@ -245,7 +247,8 @@ watch(
     avatar,
     name,
     role,
-    age,
+    birthDate,
+    deathDate,
     surnameCount,
     lifeStatus,
     causeOfDeath,
@@ -300,7 +303,12 @@ function persist() {
       id: memberId,
       avatar: avatar.value,
       name: name.value,
-      age: age.value!,
+      age: props.edit && !birthDate.value ? p.age : undefined,
+      birthDate: birthDate.value || undefined,
+      deathDate:
+        lifeStatus.value === "Deceased"
+          ? deathDate.value || undefined
+          : undefined,
       surnameCount:
         surnames.value.length === 2 ? surnameCount.value : undefined,
       lifeStatus: lifeStatus.value,
@@ -457,7 +465,7 @@ onBeforeUnmount(() => {
               v-model.number="onset"
               type="number"
               min="0"
-              :max="p.age"
+              :max="ageOf(p)"
               required
           /></label>
           <label
@@ -501,15 +509,39 @@ onBeforeUnmount(() => {
           </select></label
         >
         <label
-          >{{ lifeStatus === "Deceased" ? "Age at death" : "Age"
-          }}<input
-            v-model.number="age"
-            type="number"
-            min="0"
-            max="120"
-            required
+          >Date of birth<input
+            type="date"
+            v-model="birthDate"
+            min="0001-01-01"
+            :max="localDay()"
+            :required="!edit || !!p.birthDate"
         /></label>
+        <p
+          v-if="
+            birthDate &&
+            birthDate <= localDay() &&
+            (lifeStatus !== 'Deceased' ||
+              (deathDate >= birthDate && deathDate <= localDay()))
+          "
+        >
+          {{ ageLabel({ birthDate, deathDate, lifeStatus }) }}
+        </p>
+        <p v-if="edit && !birthDate && p.age !== undefined">
+          Previously recorded age · {{ p.age }}. Leave the date blank if
+          unknown.
+        </p>
         <template v-if="lifeStatus === 'Deceased'">
+          <label
+            >Date of death<input
+              type="date"
+              v-model="deathDate"
+              :min="birthDate || '0001-01-01'"
+              :max="localDay()"
+          /></label>
+          <p v-if="deathDate && deathDate < birthDate" role="alert">
+            Date of death cannot be before birth.
+          </p>
+          <p v-else-if="!deathDate">Leave blank if the date is unknown.</p>
           <label
             >Cause of death
             <input
@@ -563,7 +595,8 @@ onBeforeUnmount(() => {
                 :value="m.id"
                 :disabled="!!m.reason"
               >
-                {{ m.name }} · {{ m.reason || m.role + " · " + m.age }}
+                {{ m.name }} ·
+                {{ m.reason || m.role + " · " + (ageOf(m) ?? "Age unknown") }}
               </option>
             </select>
           </label>
@@ -580,7 +613,8 @@ onBeforeUnmount(() => {
                 :value="m.id"
                 :disabled="!!m.reason"
               >
-                {{ m.name }} · {{ m.reason || m.role + " · " + m.age }}
+                {{ m.name }} ·
+                {{ m.reason || m.role + " · " + (ageOf(m) ?? "Age unknown") }}
               </option>
             </select>
           </label>

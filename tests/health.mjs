@@ -119,7 +119,10 @@ try {
     await page.getByText("Family tree", { exact: true }).first().click();
     await page.getByText("Add member").click();
     await page.getByLabel("Full name").fill("Test Miller Clark");
-    await page.getByLabel("Age", { exact: true }).fill("3");
+    const birth = page.getByLabel("Date of birth");
+    await birth.fill("9999-12-31");
+    assert.ok(await birth.evaluate((el) => el.validity.rangeOverflow));
+    await birth.fill("2020-07-14");
     const relationship = page.getByRole("combobox", {
       name: "Relationship to you",
     });
@@ -161,7 +164,13 @@ try {
     assert.equal(await cause.count(), 0);
     await status.selectOption("Deceased");
     await cause.fill("  coronary   artery disease  ");
-    assert.equal(await page.getByLabel("Age at death").inputValue(), "3");
+    const death = page.getByLabel("Date of death");
+    await death.fill("2019-07-14");
+    assert.equal(
+      await death.evaluate((el) => el.validity.rangeUnderflow),
+      true,
+    );
+    await death.fill("2024-07-13");
     await relationship.selectOption("Son");
     await page
       .locator("dialog [role=status]")
@@ -210,8 +219,11 @@ try {
       .waitFor();
     await page.getByLabel("Edit profile").click();
     assert.equal(await status.inputValue(), "Deceased");
+    assert.equal(await birth.inputValue(), "2020-07-14");
+    assert.equal(await death.inputValue(), "2024-07-13");
     assert.equal(await cause.inputValue(), "Coronary artery disease");
     await status.selectOption("Alive");
+    assert.equal(await death.count(), 0);
     await page
       .getByRole("combobox", { name: "Surname colours" })
       .selectOption({ label: "One · Clark" });
@@ -222,12 +234,16 @@ try {
     await child.getByText("Alive").waitFor();
     assert.equal(await colour(child), clarkColour);
     assert.ok(
-      await page.evaluate(
-        () =>
-          JSON.parse(localStorage.getItem("kinwell.demo.v1")).members.find(
-            (m) => m.name === "Test Miller Clark",
-          ).causeOfDeath === undefined,
-      ),
+      await page.evaluate(() => {
+        const member = JSON.parse(
+          localStorage.getItem("kinwell.demo.v1"),
+        ).members.find((m) => m.name === "Test Miller Clark");
+        return (
+          !member.causeOfDeath &&
+          !member.deathDate &&
+          member.birthDate === "2020-07-14"
+        );
+      }),
     );
     if (width <= 960)
       await page.locator("aside").getByLabel("Close profile").click();

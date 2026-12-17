@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ageLabel } from "./dates";
 import { ref, computed } from "vue";
 import {
   Activity,
@@ -52,16 +53,11 @@ function remove(i: number) {
       <div>
         <h2>{{ person.name }}</h2>
         <p>
-          {{ person.role }} ·
-          <template v-if="person.lifeStatus === 'Deceased'"
-            >Deceased · Age at death {{ person.age }}</template
-          >
-          <template v-else
-            >{{ person.age }} years old{{
-              person.lifeStatus ? " · Alive" : ""
-            }}</template
-          >
+          {{ person.role }} · {{ ageLabel(person)
+          }}{{ person.lifeStatus === "Alive" ? " · Alive" : "" }}
         </p>
+        <p v-if="person.birthDate">Born {{ person.birthDate }}</p>
+        <p v-if="person.deathDate">Died {{ person.deathDate }}</p>
       </div>
       <button aria-label="Edit profile" @click="mode = 'person'">
         <Pencil />

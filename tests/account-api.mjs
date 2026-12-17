@@ -58,7 +58,7 @@ try {
   await p.getByLabel("Password").fill("test-value");
   await p.getByText("Sign in", { exact: true }).click();
   await p.getByLabel("Your display name").fill("Test Account");
-  await p.getByLabel("Age").fill("41");
+  await p.getByLabel("Date of birth").fill("1985-01-01");
   await p.getByText("Start my tree").click();
   await p.locator(".card").waitFor();
   assert.equal(row.owner, user.id);
@@ -76,7 +76,7 @@ try {
   await click("Close dialog");
   await click("Add member to accept");
   await p.getByLabel("Full name").fill("Test Relative");
-  await p.getByLabel("Age", { exact: true }).fill("39");
+  await p.getByLabel("Date of birth").fill("1987-02-28");
   await p
     .getByRole("combobox", { name: "Relationship to you" })
     .selectOption("Brother");

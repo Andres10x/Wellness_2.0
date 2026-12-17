@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ageLabel } from "./dates";
 import { computed, ref } from "vue";
 import { Capacitor } from "@capacitor/core";
 import {
@@ -136,7 +137,9 @@ function remove(day: string) {
         <img :src="portrait('7', me.avatar)" alt="" />
         <div class="min-w-0 wrap-anywhere">
           <strong>{{ me.name }}</strong>
-          <p>{{ me.age }} years old · {{ email }}</p>
+          <p>{{ ageLabel(me) }} · {{ email }}</p>
+          <p v-if="me.birthDate">Born {{ me.birthDate }}</p>
+          <p v-if="me.deathDate">Died {{ me.deathDate }}</p>
         </div>
       </div>
       <button class="text-teal-800" @click="h.show('7')">
@@ -196,8 +199,7 @@ function remove(day: string) {
         </p>
         <div class="max-h-48 overflow-auto">
           <div v-for="d in preview" :key="d.date" class="line">
-            <span>{{ d.date }}</span
-            ><span>{{ d.steps ?? "—" }} steps</span
+            <span>{{ d.date }}</span><span>{{ d.steps ?? "—" }} steps</span
             ><span>{{ duration(d.sleepMinutes) }}</span>
           </div>
         </div>

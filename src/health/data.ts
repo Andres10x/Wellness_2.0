@@ -44,30 +44,40 @@ const entry = z.object({
   detail: z.string().max(240),
 });
 export type Entry = z.infer<typeof entry>;
-const member = z.object({
-  avatar: z
-    .union([
-      z.number().int().min(1).max(8),
-      z
-        .string()
-        .max(40000)
-        .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/),
-    ])
-    .optional(),
-  id: z.string(),
-  name: z.string().trim().min(1).max(45),
-  surnameCount: z.union([z.literal(1), z.literal(2)]).optional(),
-  causeOfDeath: z.string().trim().min(1).max(120).optional(),
-  lifeStatus: z.enum(["Alive", "Deceased"]).optional(),
-  age: z.number().int().min(0).max(120),
-  role: z.string().trim().min(1).max(28),
-  momId: z.string().optional(),
-  dadId: z.string().optional(),
-  momName: z.string().trim().max(45).optional(),
-  dadName: z.string().trim().max(45).optional(),
-  parents: z.array(z.string()).max(2),
-  entries: z.array(entry),
-});
+const member = z
+  .object({
+    avatar: z
+      .union([
+        z.number().int().min(1).max(8),
+        z
+          .string()
+          .max(40000)
+          .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/),
+      ])
+      .optional(),
+    id: z.string(),
+    name: z.string().trim().min(1).max(45),
+    surnameCount: z.union([z.literal(1), z.literal(2)]).optional(),
+    causeOfDeath: z.string().trim().min(1).max(120).optional(),
+    lifeStatus: z.enum(["Alive", "Deceased"]).optional(),
+    // Older records have only a manually entered age.
+    age: z.number().int().min(0).max(120).optional(),
+    birthDate: z.iso.date().optional(),
+    deathDate: z.iso.date().optional(),
+    role: z.string().trim().min(1).max(28),
+    momId: z.string().optional(),
+    dadId: z.string().optional(),
+    momName: z.string().trim().max(45).optional(),
+    dadName: z.string().trim().max(45).optional(),
+    parents: z.array(z.string()).max(2),
+    entries: z.array(entry),
+  })
+  .refine(
+    (m) =>
+      !m.deathDate ||
+      (m.lifeStatus === "Deceased" &&
+        (!m.birthDate || m.birthDate <= m.deathDate)),
+  );
 export type Member = z.infer<typeof member>;
 function make(
   id: string,

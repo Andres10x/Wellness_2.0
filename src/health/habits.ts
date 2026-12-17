@@ -1,11 +1,8 @@
 import { z } from "zod";
 import type { HealthPlugin, HealthSample } from "@capgo/capacitor-health";
 
-export function localDay(d = new Date()) {
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
-}
+import { localDay } from "./dates";
+export { localDay };
 export const daily = z
   .object({
     date: z.iso.date(),

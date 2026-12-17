@@ -14,6 +14,7 @@ npm run dev
 Open http://localhost:5173/ in a browser on the same machine. No credentials or external services are needed. The Node process on port 3000 serves the pre-existing studio API. For the medical UI alone, run `npx vite` instead. Use `npm run build` for type checking and the production build, then `npm start` to serve it at http://127.0.0.1:3000/.
 
 - Select a person, expand a history category and choose **Add record**. Select an existing entry to edit. Choose **Conditions** and answer Yes to reveal the age field.
+- Enter a date of birth to calculate age. Existing profiles keep their recorded age until a birth date is supplied. For deceased relatives, enter the date of death if known to calculate age at death. Changing back to Alive clears the date and cause of death.
 - Add a relative with up to two existing parents. Drag to arrange cards, pan the canvas, zoom or select **Auto layout** to restore generation positions. Manual positions are saved until the layout is reset. Solid Vue Flow lines show saved parent links. A dashed line connects a separate branch to you unless its connecting member is a cousin. This does not change parent records.
 - Search the tree to highlight matching profiles. Browse **Health records** for the full search list. **Preventive care** groups repeated condition names and stores personal checklist progress.
 
@@ -113,7 +114,7 @@ With the demo server running, run `node tests/procedures.mjs` for browser checks
 
 ### My profile and wearables
 
-Open **My profile** from the account menu. Edit the existing name, age and photo, view account email or open personal medical history. Use fictional information and synthetic device readings only.
+Open **My profile** from the account menu. Edit the existing name, date of birth and photo, view account email or open personal medical history. Use fictional information and synthetic device readings only.
 
 - Web users can enter totals or import a UTF-8 CSV (64 KB maximum) with the header `date,steps,sleepMinutes` and rows such as `2026-01-02,7100,450`. Use whole numbers, one row per local date. Leave a metric blank to preserve its saved value. Review before saving. Remove a day from the history to free space when the 366-day limit is reached.
 - Native builds read the last seven days on request. Sync Apple Watch to Apple Health, or enable health sharing from a supported ring or tracker app to Apple Health or Android Health Connect. Grant read access to steps and sleep. Availability varies by device, metric and companion app. Repeat the sync to refresh. Manage permissions in the phone’s health settings.
