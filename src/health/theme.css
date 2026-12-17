@@ -270,57 +270,6 @@ textarea,
 .dim {
   opacity: 0.33;
 }
-.card .vue-flow__handle {
-  opacity: 0;
-}
-.line-key {
-  --link-scale: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  padding: 8px 16px;
-  font-size: 12px;
-  border-bottom: 1px solid var(--line);
-}
-.line-key li {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.tree .mom {
-  --ink: #9333ad;
-}
-.tree .dad {
-  --ink: #1d5cbe;
-  --pattern: calc(10px * var(--link-scale)) calc(5px * var(--link-scale));
-}
-.tree .parent {
-  --ink: #007c76;
-}
-.tree .child {
-  --ink: #17713c;
-  --pattern: calc(6px * var(--link-scale)) calc(4px * var(--link-scale));
-}
-.tree .partner {
-  --ink: #be234c;
-  --pattern: calc(9px * var(--link-scale)) calc(4px * var(--link-scale))
-    calc(1px * var(--link-scale)) calc(4px * var(--link-scale));
-}
-.tree .sibling {
-  --ink: #ad5100;
-  --pattern: calc(1px * var(--link-scale)) calc(5px * var(--link-scale));
-}
-.tree .relative {
-  --ink: #525e70;
-  --pattern: calc(4px * var(--link-scale)) calc(4px * var(--link-scale));
-}
-.tree .vue-flow__edge-path,
-.line-key path {
-  stroke: var(--ink);
-  stroke-dasharray: var(--pattern, none);
-  stroke-width: calc(2.5px * var(--link-scale));
-  stroke-linecap: round;
-}
 .controls,
 .layout,
 .results {

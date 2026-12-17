@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  VueFlow,
-  Handle,
-  Position,
-  useVueFlow,
-  type Node,
-  type Edge,
-} from "@vue-flow/core";
+import { VueFlow, useVueFlow, type Node } from "@vue-flow/core";
 import { computed, ref, shallowRef, watch, nextTick } from "vue";
 import {
   Plus,
@@ -24,18 +17,9 @@ import { generationRows } from "./generations";
 import Edit from "./Edit.vue";
 const h = useHealth();
 const cardColours = computed(() => surnameColours(h.data.members));
-const {
-  dimensions,
-  setCenter,
-  findNode,
-  updateNodeInternals,
-  fitView,
-  zoomIn,
-  zoomOut,
-  viewport,
-} = useVueFlow();
-const nodes = shallowRef<Node[]>([]),
-  edges = shallowRef<Edge[]>([]);
+const { dimensions, setCenter, findNode, fitView, zoomIn, zoomOut, viewport } =
+  useVueFlow();
+const nodes = shallowRef<Node[]>([]);
 const adding = ref(false),
   query = ref("");
 function fit() {
@@ -77,54 +61,8 @@ function centreTree() {
   );
   setCenter(x + width / 2, y + height / 2, { zoom });
 }
-const lineKey = {
-  mom: "Mom",
-  dad: "Dad",
-  parent: "Parent",
-  child: "Child",
-  partner: "Partner",
-  sibling: "Sibling",
-  relative: "Other relative",
-};
-type LineKind = keyof typeof lineKey;
-function line(kind: LineKind, recorded: boolean) {
-  return {
-    class: recorded ? kind : "relationship-link " + kind,
-    data: { kind },
-    ariaLabel:
-      lineKey[kind] + (recorded ? " (parent link)" : " (relationship to you)"),
-  };
-}
-function relativeKind(role: string): LineKind {
-  if (/^(mother|mom|mum|adoptive mother|stepmother)$/i.test(role)) return "mom";
-  if (/^(father|dad|adoptive father|stepfather)$/i.test(role)) return "dad";
-  if (/^(parent|adoptive parent|stepparent)$/i.test(role)) return "parent";
-  if (
-    /^(daughter|son|child|adopted child|stepchild|stepdaughter|stepson)$/i.test(
-      role,
-    )
-  )
-    return "child";
-  if (/^(spouse|partner|wife|husband)$/i.test(role)) return "partner";
-  if (/(sibling|brother|sister)$/i.test(role)) return "sibling";
-  return "relative";
-}
-const visibleKey = computed(() =>
-  (Object.keys(lineKey) as LineKind[]).filter((kind) =>
-    edges.value.some((edge) => edge.data?.kind === kind),
-  ),
-);
-function parentLine(child: Member, source: string, selfId: string): LineKind {
-  if (source === child.momId) return "mom";
-  if (source === child.dadId) return "dad";
-  if (source === selfId) return "child";
-  const role = get(source).role;
-  if (/mother$/i.test(role)) return "mom";
-  if (/father$/i.test(role)) return "dad";
-  return "parent";
-}
 function arrange() {
-  const { self, rows, relatives } = generationRows(h.data.members);
+  const { self, rows } = generationRows(h.data.members);
   generations.value = rows.length;
   const occupied = Object.values(h.data.positions ?? {});
   function place(id: string, x: number, y: number) {
@@ -152,32 +90,7 @@ function arrange() {
       data: p,
     })),
   );
-  edges.value = h.data.members.flatMap((p) =>
-    p.parents
-      .filter((source) => get(source))
-      .map((source) => ({
-        ...line(parentLine(p, source, self.id), true),
-        id: source + "-" + p.id,
-        source,
-        target: p.id,
-        targetHandle: "parent",
-        type: "smoothstep",
-      })),
-  );
-  for (const { id, level } of relatives) {
-    const kind = relativeKind(get(id).role);
-    edges.value.push({
-      id: "relative:" + id,
-      source: level < 0 ? id : self.id,
-      target: level < 0 ? self.id : id,
-      targetHandle: level === 0 ? "peer" : "parent",
-      type: "smoothstep",
-      pathOptions: { offset: kind === "partner" ? 38 : 20 },
-      ...line(kind, false),
-    });
-  }
   nextTick(() => {
-    updateNodeInternals();
     requestAnimationFrame(centreTree);
   });
 }
@@ -223,22 +136,9 @@ function matches(p: Member) {
         </button>
       </div>
     </div>
-    <ul
-      v-if="visibleKey.length"
-      class="line-key"
-      aria-label="Family relationship lines"
-    >
-      <li v-for="kind in visibleKey" :key="kind" :class="kind">
-        <svg width="36" height="8" aria-hidden="true">
-          <path d="M2 4 H34" />
-        </svg>
-        {{ lineKey[kind] }}
-      </li>
-    </ul>
-    <div class="canvas" :style="{ '--link-scale': 1 / viewport.zoom }">
+    <div class="canvas">
       <VueFlow
         v-model:nodes="nodes"
-        :edges="edges"
         :min-zoom="0.15"
         :max-zoom="2"
         :nodes-connectable="false"
@@ -254,16 +154,6 @@ function matches(p: Member) {
             :class="{ picked: id === h.selected, dim: !matches(get(id)) }"
             @click="h.show(id)"
           >
-            <Handle
-              id="parent"
-              type="target"
-              :position="flipped ? Position.Bottom : Position.Top"
-            />
-            <Handle
-              id="peer"
-              type="target"
-              :position="flipped ? Position.Top : Position.Bottom"
-            />
             <div class="member-photo">
               <img :src="portrait(id, get(id).avatar)" alt="" />
               <span
@@ -273,18 +163,15 @@ function matches(p: Member) {
                 >{{ get(id).lifeStatus }}</span
               >
             </div>
-            <b>{{ get(id).name }}</b
-            ><span>{{ get(id).role }} · {{ get(id).age }}</span>
+            <b>{{ get(id).name }}</b><span
+              >{{ get(id).role }} · {{ get(id).age }}</span
+            >
             <small
               ><span class="dot" />{{ count(get(id)) || "No" }} condition{{
                 count(get(id)) === 1 ? "" : "s"
               }}</small
             >
             <Check v-if="id === h.selected" class="tick" />
-            <Handle
-              type="source"
-              :position="flipped ? Position.Top : Position.Bottom"
-            />
           </button>
         </template>
       </VueFlow>

@@ -37,27 +37,13 @@ try {
     assert.ok(
       Math.abs(centre.y + centre.height / 2 - canvas.y - canvas.height / 2) < 2,
     );
-    const lines = page.locator(".vue-flow__edge-path");
-    assert.equal(await lines.count(), 8);
-    const style = async (selector) =>
-      page
-        .locator(selector)
-        .first()
-        .evaluate((el) => {
-          const css = getComputedStyle(el);
-          return [css.stroke, css.strokeDasharray];
-        });
-    const mom = await style(".mom .vue-flow__edge-path");
-    const dad = await style(".dad .vue-flow__edge-path");
-    assert.notEqual(mom[0], dad[0]);
-    assert.notEqual(mom[1], dad[1]);
-    assert.equal(mom[0], (await style(".line-key .mom path"))[0]);
-    assert.equal(dad[0], (await style(".line-key .dad path"))[0]);
+    const connectors = page.locator(
+      ".tree .vue-flow__edge, .tree .vue-flow__handle, .tree .line-key",
+    );
+    assert.equal(await connectors.count(), 0);
     assert.ok((await parent.boundingBox()).y < centre.y);
     await flip.click();
-    await page.waitForFunction(() =>
-      document.querySelector(".vue-flow__handle.source.vue-flow__handle-top"),
-    );
+    assert.equal(await flip.getAttribute("aria-pressed"), "true");
     assert.ok((await parent.boundingBox()).y > centre.y);
     await flip.click();
     assert.ok((await parent.boundingBox()).y < centre.y);
@@ -123,13 +109,7 @@ try {
       .locator("dialog [role=status]")
       .filter({ hasText: "Saved" })
       .waitFor();
-    const indirect = page.locator(".relationship-link .vue-flow__edge-path");
-    await indirect.waitFor({ state: "attached" });
-    assert.ok(await indirect.evaluate((el) => el.getTotalLength() > 0));
-    assert.notEqual(
-      await indirect.evaluate((el) => getComputedStyle(el).strokeDasharray),
-      "none",
-    );
+    assert.equal(await connectors.count(), 0);
     const mother = page.getByLabel("Mom’s name");
     const father = page.getByLabel("Dad’s name");
     await mother.selectOption("7");
@@ -140,7 +120,7 @@ try {
       .filter({ hasText: "Test Miller Clark" })
       .waitFor();
     assert.equal(await page.locator(".card").count(), 9);
-    await indirect.waitFor({ state: "detached" });
+    assert.equal(await connectors.count(), 0);
     await page.getByLabel("Edit profile").click();
     assert.equal(await relationship.inputValue(), "Child");
     assert.equal(await mother.inputValue(), "7");
@@ -165,9 +145,7 @@ try {
     const child = page
       .locator(".card")
       .filter({ hasText: "Test Miller Clark" });
-    await page.waitForFunction(
-      () => document.querySelectorAll(".vue-flow__edge-path").length === 10,
-    );
+    assert.equal(await connectors.count(), 0);
     assert.ok((await child.boundingBox()).y > (await you.boundingBox()).y);
     await flip.click();
     assert.ok((await child.boundingBox()).y < (await you.boundingBox()).y);
@@ -251,8 +229,12 @@ try {
       await father.selectOption("");
       await page.getByText("Done").click();
       await page.waitForFunction(
-        () => document.querySelectorAll(".vue-flow__edge-path").length === 9,
+        () =>
+          JSON.parse(localStorage.getItem("kinwell.demo.v1")).members.find(
+            (m) => m.name === "Test Miller Clark",
+          ).parents.length === 1,
       );
+      assert.equal(await connectors.count(), 0);
     }
     assert.deepEqual(errors, []);
     console.log(width, "passed");
