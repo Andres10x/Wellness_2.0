@@ -13,14 +13,25 @@ import {
   Minus,
   Maximize,
   Network,
+  ArrowDownUp,
   UserPlus,
   Search,
   Check,
 } from "lucide-vue-next";
 import { useHealth, portrait, type Member } from "./data";
+import { generationRows } from "./generations";
 import Edit from "./Edit.vue";
 const h = useHealth();
-const { fitView, zoomIn, zoomOut, viewport } = useVueFlow();
+const {
+  dimensions,
+  setCenter,
+  findNode,
+  updateNodeInternals,
+  fitView,
+  zoomIn,
+  zoomOut,
+  viewport,
+} = useVueFlow();
 const nodes = shallowRef<Node[]>([]),
   edges = shallowRef<Edge[]>([]);
 const adding = ref(false),
@@ -38,19 +49,34 @@ function savePositions() {
   );
   void h.save({ ...h.data, positions });
 }
-function resetLayout() {
-  void h.save({ ...h.data, positions: undefined });
+const flipped = ref(false);
+function resetLayout(reverse = false) {
+  flipped.value = reverse;
+  if (h.data.positions) void h.save({ ...h.data, positions: undefined });
   arrange();
 }
-function arrange() {
-  const levels = new Map<string, number>();
-  const rows: Member[][] = [];
-  for (const p of h.data.members) {
-    const depth =
-      Math.max(-1, ...p.parents.map((id) => levels.get(id) ?? 0)) + 1;
-    levels.set(p.id, depth);
-    (rows[depth] ??= []).push(p);
+function centreTree() {
+  const self =
+    h.data.members.find((m) => m.role === "You") ?? h.data.members[0];
+  const focus = self && findNode(self.id);
+  if (!focus) return fit();
+  const { width, height } = focus.dimensions;
+  const { x, y } = focus.position;
+  let halfWidth = width / 2,
+    halfHeight = height / 2;
+  for (const { position } of nodes.value) {
+    halfWidth = Math.max(halfWidth, Math.abs(position.x - x) + width / 2);
+    halfHeight = Math.max(halfHeight, Math.abs(position.y - y) + height / 2);
   }
+  const zoom = Math.min(
+    1.2,
+    dimensions.value.width / (2.2 * halfWidth),
+    dimensions.value.height / (2.2 * halfHeight),
+  );
+  setCenter(x + width / 2, y + height / 2, { zoom });
+}
+function arrange() {
+  const { self, rows } = generationRows(h.data.members);
   generations.value = rows.length;
   const occupied = Object.values(h.data.positions ?? {});
   function place(id: string, x: number, y: number) {
@@ -65,14 +91,15 @@ function arrange() {
     occupied.push({ x, y });
     return { x, y };
   }
-  nodes.value = rows.flatMap((row, y) =>
+  nodes.value = rows.flatMap(([level, row]) =>
     row.map((p, x) => ({
       id: p.id,
       type: "member",
       position: place(
         p.id,
-        (x - (row.length - 1) / 2) * (y === 1 ? 384 : 192),
-        y * (innerWidth <= 600 ? 280 : 223),
+        (x - (level === 0 ? row.indexOf(self) : (row.length - 1) / 2)) *
+          (level === -1 && row.length === 2 ? 384 : 192),
+        level * (flipped.value ? -1 : 1) * (innerWidth <= 600 ? 280 : 223),
       ),
       data: p,
     })),
@@ -85,10 +112,13 @@ function arrange() {
       type: "smoothstep",
     })),
   );
-  nextTick(() => requestAnimationFrame(fit));
+  nextTick(() => {
+    updateNodeInternals();
+    requestAnimationFrame(centreTree);
+  });
 }
 watch(
-  () => JSON.stringify(h.data.members.map((m) => [m.id, m.parents])),
+  () => JSON.stringify(h.data.members.map((m) => [m.id, m.role, m.parents])),
   arrange,
   { immediate: true },
 );
@@ -133,7 +163,7 @@ function matches(p: Member) {
         :nodes-connectable="false"
         :delete-key-code="null"
         @node-drag-stop="savePositions"
-        @nodes-initialized="fit"
+        @nodes-initialized="centreTree"
         @node-click="h.show($event.node.id)"
       >
         <template #node-member="{ id }">
@@ -142,7 +172,10 @@ function matches(p: Member) {
             :class="{ picked: id === h.selected, dim: !matches(get(id)) }"
             @click="h.show(id)"
           >
-            <Handle type="target" :position="Position.Top" />
+            <Handle
+              type="target"
+              :position="flipped ? Position.Bottom : Position.Top"
+            />
             <img :src="portrait(id, get(id).avatar)" alt="" /><b>{{
               get(id).name
             }}</b
@@ -153,7 +186,10 @@ function matches(p: Member) {
               }}</small
             >
             <Check v-if="id === h.selected" class="tick" />
-            <Handle type="source" :position="Position.Bottom" />
+            <Handle
+              type="source"
+              :position="flipped ? Position.Top : Position.Bottom"
+            />
           </button>
         </template>
       </VueFlow>
@@ -169,9 +205,22 @@ function matches(p: Member) {
           <Plus /></button
         ><button aria-label="Fit tree" @click="fit"><Maximize /></button>
       </div>
-      <button class="layout" @click="resetLayout">
-        <Network />Auto layout
-      </button>
+      <div class="layout flex">
+        <button
+          title="Centre on you with ancestors above"
+          @click="resetLayout()"
+        >
+          <Network />Auto layout
+        </button>
+        <button
+          aria-label="Flip generations"
+          :aria-pressed="flipped"
+          :title="flipped ? 'Show ancestors above' : 'Show descendants above'"
+          @click="resetLayout(!flipped)"
+        >
+          <ArrowDownUp />
+        </button>
+      </div>
     </div>
     <Edit v-if="adding" @close="adding = false" />
   </section>

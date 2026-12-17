@@ -16,6 +16,31 @@ try {
     if (process.env.CAPTURE)
       await page.screenshot({ path: "/tmp/kin" + width + ".png" });
     assert.equal(await page.locator(".card").count(), 8);
+    const flip = page.getByRole("button", { name: "Flip generations" });
+    const you = page.locator(".card").filter({ hasText: "Emma Miller" });
+    const parent = page.locator(".card").filter({ hasText: "David Miller" });
+    const canvas = await page.locator(".vue-flow").boundingBox();
+    const centre = await you.boundingBox();
+    assert.ok(
+      Math.abs(centre.x + centre.width / 2 - canvas.x - canvas.width / 2) < 2,
+    );
+    assert.ok(
+      Math.abs(centre.y + centre.height / 2 - canvas.y - canvas.height / 2) < 2,
+    );
+    const lines = page.locator(".vue-flow__edge-path");
+    assert.equal(await lines.count(), 8);
+    assert.equal(
+      await lines.first().evaluate((el) => getComputedStyle(el).stroke),
+      "rgb(133, 133, 133)",
+    );
+    assert.ok((await parent.boundingBox()).y < centre.y);
+    await flip.click();
+    await page.waitForFunction(() =>
+      document.querySelector(".vue-flow__handle.source.vue-flow__handle-top"),
+    );
+    assert.ok((await parent.boundingBox()).y > centre.y);
+    await flip.click();
+    assert.ok((await parent.boundingBox()).y < centre.y);
     if (width === 1440) {
       const card = page.locator(".card").first();
       const box = await card.boundingBox();
@@ -95,6 +120,14 @@ try {
       .filter({ hasText: "Test Child" })
       .filter({ hasText: "Son" })
       .waitFor();
+    const child = page.locator(".card").filter({ hasText: "Test Child" });
+    await page.waitForFunction(
+      () => document.querySelectorAll(".vue-flow__edge-path").length === 9,
+    );
+    assert.ok((await child.boundingBox()).y > (await you.boundingBox()).y);
+    await flip.click();
+    assert.ok((await child.boundingBox()).y < (await you.boundingBox()).y);
+    assert.ok((await parent.boundingBox()).y > (await you.boundingBox()).y);
     await page.getByLabel("My profile").click();
     await page.getByLabel("Edit profile").click();
     assert.equal(await relationship.isDisabled(), true);

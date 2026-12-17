@@ -1,0 +1,43 @@
+type Relative = { id: string; role: string; parents: string[] };
+
+// A relative may have a role but no recorded parent links.
+function roleLevel(role: string) {
+  if (/^great-grand/i.test(role)) return /child/i.test(role) ? 3 : -3;
+  if (/^grand/i.test(role)) return /child|daughter|son/i.test(role) ? 2 : -2;
+  if (/mother|father|parent|^aunt$|^uncle$/i.test(role)) return -1;
+  if (/daughter|son$|child|^niece$|^nephew$/i.test(role)) return 1;
+  return 0;
+}
+
+export function generationRows<T extends Relative>(members: T[]) {
+  const links = new Map(members.map((m) => [m.id, new Map<string, number>()]));
+  for (const child of members) {
+    for (const parent of child.parents) {
+      if (!links.has(parent)) continue;
+      links.get(parent)!.set(child.id, 1);
+      links.get(child.id)!.set(parent, -1);
+    }
+  }
+  const self = members.find((m) => m.role === "You") ?? members[0];
+  const levels = new Map<string, number>();
+  // Traverse both ways, starting with You, then any disconnected families.
+  for (const root of [self, ...members]) {
+    if (!root || levels.has(root.id)) continue;
+    levels.set(root.id, root === self ? 0 : roleLevel(root.role));
+    const queue = [root.id];
+    for (const id of queue) {
+      for (const [next, offset] of links.get(id)!) {
+        if (levels.has(next)) continue;
+        levels.set(next, levels.get(id)! + offset);
+        queue.push(next);
+      }
+    }
+  }
+  const rows = new Map<number, T[]>();
+  for (const m of members) {
+    const level = levels.get(m.id)!;
+    if (!rows.has(level)) rows.set(level, []);
+    rows.get(level)!.push(m);
+  }
+  return { self, rows: [...rows].sort(([a], [b]) => a - b) };
+}
