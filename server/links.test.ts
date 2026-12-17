@@ -12,6 +12,19 @@ test("verified email links are mutual, revocable and never grant tree access", a
   await db.exec(
     readFileSync("supabase/migrations/20261214000000_households.sql", "utf8"),
   );
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261219000000_invitation_email.sql",
+      "utf8",
+    ),
+  );
+  const reserve = async (id: string) =>
+    (
+      await db.query<{ address: string | null }>(
+        "select reserve_kin_email($1) as address",
+        [id],
+      )
+    ).rows[0].address;
   const login = async (i: number) =>
     db.exec(
       `set role authenticated;set app.uid='00000000-0000-0000-0000-00000000000${i}'`,
@@ -41,7 +54,14 @@ test("verified email links are mutual, revocable and never grant tree access", a
   await assert.rejects(call("invite", "u1@example.com"), /Invalid/);
   const [sent] = await call("invite", "U2@EXAMPLE.COM");
   assert.equal(sent.state, "Pending");
+  await assert.rejects(
+    db.query("select * from kin_mail_attempts"),
+    /permission/,
+  );
+  assert.equal(await reserve(sent.id), "u2@example.com");
+  assert.equal(await reserve(sent.id), null);
   await login(3);
+  assert.equal(await reserve(sent.id), null);
   assert.deepEqual(await call(), []);
   await assert.rejects(call("accept", null, sent.id), /unavailable/);
   await assert.rejects(db.query("select * from kin_links"), /permission/);
@@ -51,13 +71,19 @@ test("verified email links are mutual, revocable and never grant tree access", a
   assert.equal((await db.query("select * from health_trees")).rows.length, 1);
   await login(1);
   assert.equal((await call())[0].state, "Connected");
+  assert.equal(await reserve(sent.id), null);
   await call("remove", null, sent.id);
+  const [replacement] = await call("invite", "u2@example.com");
+  assert.equal(await reserve(replacement.id), null);
+  await call("remove", null, replacement.id);
   await login(2);
   assert.deepEqual(await call(), []);
   const [expired] = await call("invite", "u3@example.com");
   await db.exec(
     "reset role;update kin_links set expires=now()-interval '1 hour'",
   );
+  await login(2);
+  assert.equal(await reserve(expired.id), null);
   await login(3);
   await assert.rejects(call("accept", null, expired.id), /unavailable/);
   assert.deepEqual(await call(), []);

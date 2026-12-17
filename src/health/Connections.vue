@@ -32,10 +32,39 @@ function open() {
   dialog.value?.showModal();
   sync();
 }
+const mailing = ref("");
+const accepted = ref(new Set<string>());
+const failed = ref("");
+async function sendEmail(id: string) {
+  if (!cloud || working.value || accepted.value.has(id)) return;
+  working.value = true;
+  mailing.value = id;
+  failed.value = "";
+  try {
+    const { data, error } = await cloud.functions.invoke("family-invitation", {
+      body: { invitation: id },
+      timeout: 30000,
+    });
+    if (error || data?.result !== "accepted") failed.value = id;
+    else accepted.value.add(id);
+  } catch {
+    failed.value = id;
+  } finally {
+    working.value = false;
+    mailing.value = "";
+  }
+}
 async function invite() {
   if (await sync("invite", person.value, address.value.trim().toLowerCase())) {
+    const pending = links.value.find(
+      (l) => l.state === "Pending" && l.member === person.value,
+    );
     person.value = "";
     address.value = "";
+    if (cloud && pending) await sendEmail(pending.id);
+    else if (cloud)
+      notice.value =
+        "Invitation created. Refresh Family links to send the email.";
   }
 }
 function draft(to: string) {
@@ -125,9 +154,25 @@ function draft(to: string) {
           Accept invitation
         </button>
       </template>
-      <a v-if="cloud && l.state === 'Pending'" :href="draft(l.email)"
-        >Open invitation in email app</a
-      >
+      <template v-if="cloud && l.state === 'Pending'">
+        <p v-if="accepted.has(l.id)" role="status">
+          Email accepted for delivery. Waiting for your relative to respond.
+        </p>
+        <template v-else>
+          <p v-if="failed === l.id" role="alert">
+            Invitation saved. Email delivery is unconfirmed. Check the address
+            before sending a manual draft. Duplicate requests are blocked.
+          </p>
+          <button
+            class="secondary"
+            :disabled="working"
+            @click="sendEmail(l.id)"
+          >
+            {{ mailing === l.id ? "Sending…" : "Send invitation email" }}
+          </button>
+          <a :href="draft(l.email)">Open draft in email app</a>
+        </template>
+      </template>
       <button :disabled="working" @click="sync('remove', '', '', l.id)">
         {{
           l.state === "Incoming"
@@ -164,11 +209,10 @@ function draft(to: string) {
         </select></label
       >
       <p v-if="cloud">
-        Creates an in-app invitation for seven days. Use the email draft to
-        notify your relative.
+        Creates a seven-day invitation and requests an email to your relative.
       </p>
       <button class="primary w-full mt-4" :disabled="working">
-        Create invitation
+        {{ cloud ? "Create and email invitation" : "Create invitation" }}
       </button>
     </form>
     <p v-else>Add a relative to your family tree to invite them.</p>

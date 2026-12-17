@@ -13,6 +13,8 @@ try {
     user_metadata: {},
   };
   let row;
+  const pending = [];
+  let deliveries = 0;
   await p.route("https://kinwell.invalid/**", async (route) => {
     const request = route.request(),
       path = new URL(request.url()).pathname;
@@ -31,7 +33,24 @@ try {
       row = request.postDataJSON();
       return send([{ version: row.version }]);
     }
-    if (path === "/rest/v1/rpc/kin_connections") return send([]);
+    if (path === "/rest/v1/rpc/kin_connections") {
+      const { op, person, address } = request.postDataJSON();
+      if (op === "invite")
+        pending.push({
+          member: person,
+          email: address,
+          id: "invitation",
+          state: "Pending",
+        });
+      return send(pending);
+    }
+    if (path === "/functions/v1/family-invitation") {
+      assert.deepEqual(request.postDataJSON(), { invitation: "invitation" });
+      deliveries++;
+      if (deliveries === 1)
+        return route.fulfill({ status: 503, json: { result: "unconfigured" } });
+      return send({ result: "accepted" });
+    }
     return route.abort();
   });
   await p.goto("http://localhost:5188/");
@@ -50,6 +69,26 @@ try {
     await p.evaluate(() => localStorage.getItem("kinwell.demo.v1")),
     null,
   );
+  row.body.members.push({
+    ...row.body.members[0],
+    id: "8",
+    name: "Relative",
+    role: "Cousin",
+  });
+  await p.reload();
+  await p.getByRole("button", { name: "Family links", exact: true }).click();
+  await p.getByLabel("Family member").selectOption("8");
+  await p.getByLabel("Relative’s email").fill("relative@example.com");
+  await p.getByText("Create and email invitation").click();
+  await p.getByText(/Email delivery is unconfirmed/).waitFor();
+  assert.match(
+    await p.getByText("Open draft in email app").getAttribute("href"),
+    /^mailto:relative%40example.com/,
+  );
+  await p.getByText("Send invitation email").click();
+  await p.getByText(/Email accepted for delivery/).waitFor();
+  assert.equal(deliveries, 2);
+  assert.equal(pending.length, 1);
   console.log("Mock Supabase login, onboarding and reload passed");
 } finally {
   await browser.close();
