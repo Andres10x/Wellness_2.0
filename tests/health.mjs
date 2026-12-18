@@ -17,7 +17,12 @@ try {
       await page.screenshot({ path: "/tmp/kin" + width + ".png" });
     assert.equal(await page.locator(".card").count(), 8);
     assert.equal(await page.locator(".life-status").count(), 0);
-    const flip = page.getByRole("button", { name: "Flip generations" });
+    assert.equal(
+      await page
+        .getByRole("button", { name: /Auto layout|Flip generations/ })
+        .count(),
+      0,
+    );
     const you = page.locator(".card").filter({ hasText: "Emma Miller" });
     const parent = page.locator(".card").filter({ hasText: "David Miller" });
     const colour = (card) =>
@@ -61,19 +66,6 @@ try {
       );
     }
     await checkLinks(8);
-    const originalPath = await connectors.first().getAttribute("d");
-    assert.ok((await parent.boundingBox()).y < centre.y);
-    await flip.click();
-    await page.waitForFunction(
-      (d) =>
-        document
-          .querySelector(".tree .vue-flow__edge-path")
-          .getAttribute("d") !== d,
-      originalPath,
-    );
-    assert.equal(await flip.getAttribute("aria-pressed"), "true");
-    assert.ok((await parent.boundingBox()).y > centre.y);
-    await flip.click();
     assert.ok((await parent.boundingBox()).y < centre.y);
     if (width === 1440) {
       const card = page.locator(".card").first();
@@ -92,9 +84,11 @@ try {
       await card.waitFor();
       await page.waitForTimeout(650);
       assert.ok((await card.boundingBox()).x > box.x + 10);
-      await page.getByText("Auto layout").click();
-      await page.waitForTimeout(350);
-      assert.ok(Math.abs((await card.boundingBox()).x - box.x) < 3);
+      const saved = await card.boundingBox();
+      await page.getByRole("button", { name: "Zoom in" }).click();
+      assert.ok((await card.boundingBox()).width > saved.width);
+      await page.getByRole("button", { name: "Zoom out" }).click();
+      assert.ok(Math.abs((await card.boundingBox()).x - saved.x) < 3);
     }
     await page.locator(".card").filter({ hasText: "David Miller" }).click();
     await page.getByText("Add record").click();
@@ -190,9 +184,7 @@ try {
       .filter({ hasText: "Test Miller Clark" });
     await checkLinks(10);
     assert.ok((await child.boundingBox()).y > (await you.boundingBox()).y);
-    await flip.click();
-    assert.ok((await child.boundingBox()).y < (await you.boundingBox()).y);
-    assert.ok((await parent.boundingBox()).y > (await you.boundingBox()).y);
+    assert.ok((await parent.boundingBox()).y < (await you.boundingBox()).y);
     assert.equal(await child.locator(".life-status").innerText(), "Deceased");
     assert.equal(await opacity(child), "0.8");
     if (width === 1440) {

@@ -60,7 +60,6 @@ export function treeLayout<T extends Relative>(
   members: T[],
   saved: ReadonlyMap<string, Point>,
   mobile: boolean,
-  flipped = false,
 ) {
   const graph = generationRows(members);
   const positions = new Map<string, Point>();
@@ -68,7 +67,7 @@ export function treeLayout<T extends Relative>(
   for (const [level, row] of graph.rows) {
     const origin = level === 0 ? row.indexOf(graph.self) : (row.length - 1) / 2;
     const spacing = level === -1 && row.length === 2 ? 384 : 192;
-    const y = level * (flipped ? -1 : 1) * (mobile ? 280 : 223);
+    const y = level * (mobile ? 280 : 223);
     row.forEach(({ id }, index) => {
       const existing = saved.get(id);
       if (existing) {

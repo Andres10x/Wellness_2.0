@@ -15,7 +15,7 @@ Open http://localhost:5173/ in a browser on the same machine. No credentials or 
 
 - Select a person, expand a history category and choose **Add record**. Select an existing entry to edit. Choose **Conditions** and answer Yes to reveal the age field.
 - Enter a date of birth to calculate age. Existing profiles keep their recorded age until a birth date is supplied. For deceased relatives, enter the date of death if known to calculate age at death. Changing back to Alive clears the date and cause of death.
-- Add a relative with up to two existing parents. Drag to arrange cards, pan the canvas, zoom or select **Auto layout** to restore generation positions. Manual positions are saved until the layout is reset. Solid Vue Flow lines show saved parent links. A dashed line connects a separate branch to you unless its connecting member is a cousin. This does not change parent records.
+- Add a relative with up to two existing parents. Drag cards to save their positions. Pan, zoom or select **Fit tree** to change the view while keeping your arrangement. Solid Vue Flow lines show saved parent links. A dashed line connects a separate branch to you unless its connecting member is a cousin. This does not change parent records.
 - Search the tree to highlight matching profiles. Browse **Health records** for the full search list. **Preventive care** groups repeated condition names and stores personal checklist progress.
 
 Edits stay in this browser's unencrypted localStorage under `kinwell.demo.v1`. To restore the fictional sample, remove only that key in browser developer tools and refresh. The local demo simulates three separate accounts within one browser. It provides no authentication or cross-device synchronization. Without Supabase settings this view runs entirely locally.
@@ -95,7 +95,7 @@ If a link opens localhost, correct both Supabase Authentication URL settings abo
 To test with simulated Auth, run `VITE_SUPABASE_URL=https://mock.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npx vite --base /Wellness_2.0/ --port 5191` and run `node tests/confirmation.mjs` in another terminal.
 
 ### Autosave in the health app
-Valid member and record changes save after 450 ms of inactivity. Done, Escape and Close flush complete edits. Incomplete fields require correction or explicit discard. Dragging cards, resetting layout and changing checklist items also save. Signed-in users write to their private Supabase tree. The demo writes to browser storage. Wait for **Saved** before leaving. Failed changes remain in memory only. Retry before refreshing. If someone edited the tree elsewhere, preserve your edits separately and reload to resolve the version conflict.
+Valid member and record changes save after 450 ms of inactivity. Done, Escape and Close flush complete edits. Incomplete fields require correction or explicit discard. Dragging cards and changing checklist items also save. Signed-in users write to their private Supabase tree. The demo writes to browser storage. Wait for **Saved** before leaving. Failed changes remain in memory only. Retry before refreshing. If someone edited the tree elsewhere, preserve your edits separately and reload to resolve the version conflict.
 
 For the simulated slow-write and retry test, run the confirmation test server above on port 5193 without the base flag, then run `node tests/autosave.mjs`.
 

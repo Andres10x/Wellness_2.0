@@ -274,7 +274,6 @@ textarea,
   opacity: 0.33;
 }
 .controls,
-.layout,
 .results {
   position: absolute;
   bottom: 20px;
@@ -286,12 +285,6 @@ textarea,
   gap: 4px;
   padding: 3px;
   left: 26px;
-}
-.layout {
-  left: auto;
-  right: 26px;
-  gap: 0;
-  padding: 3px;
 }
 .results {
   left: 50%;
@@ -558,14 +551,9 @@ fieldset {
   .canvas {
     padding: 5px 0 58px;
   }
-  .controls,
-  .layout {
+  .controls {
     bottom: 10px;
     left: 10px;
-  }
-  .layout {
-    left: auto;
-    right: 10px;
   }
   .results {
     bottom: 60px;
@@ -603,7 +591,6 @@ fieldset {
   }
 }
 @media (max-width: 360px) {
-  .layout button,
   .controls button {
     padding-inline: 6px;
     gap: 4px;

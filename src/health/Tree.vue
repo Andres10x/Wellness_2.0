@@ -12,8 +12,6 @@ import {
   Plus,
   Minus,
   Maximize,
-  Network,
-  ArrowDownUp,
   UserPlus,
   Search,
   Check,
@@ -40,7 +38,6 @@ const shared = computed(() =>
     : layouts.value.find((layout) => layout.id === choice.value),
 );
 function chooseLayout(event: Event) {
-  flipped.value = false;
   choice.value = (event.target as HTMLSelectElement).value;
 }
 function select(id: string) {
@@ -80,13 +77,6 @@ function savePositions() {
       .map(({ id, position }) => [id, { x: position.x, y: position.y }]),
   );
   void h.save({ ...h.data, positions });
-}
-const flipped = ref(false);
-function resetLayout(reverse = false) {
-  choice.value = "";
-  flipped.value = reverse;
-  if (h.data.positions) void h.save({ ...h.data, positions: undefined });
-  arrange();
 }
 function centreTree() {
   if (shared.value) return fit();
@@ -139,7 +129,6 @@ function arrange() {
     members.value,
     saved,
     innerWidth <= 600,
-    flipped.value,
   );
   generations.value = rows.length;
   setNodes(
@@ -316,22 +305,6 @@ function matches(p: Member) {
         >
           <Plus /></button
         ><button aria-label="Fit tree" @click="fit"><Maximize /></button>
-      </div>
-      <div class="layout flex">
-        <button
-          title="Centre on you with ancestors above"
-          @click="resetLayout()"
-        >
-          <Network />Auto layout
-        </button>
-        <button
-          aria-label="Flip generations"
-          :aria-pressed="flipped"
-          :title="flipped ? 'Show ancestors above' : 'Show descendants above'"
-          @click="resetLayout(!flipped)"
-        >
-          <ArrowDownUp />
-        </button>
       </div>
     </div>
     <SharedProfiles
