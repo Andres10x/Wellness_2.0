@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
+import { BookOpen, Plug } from "lucide-vue-next";
 import { useRoute } from "vue-router";
 import { portrait, useHealth } from "./data";
+import RecordAssistant from "./RecordAssistant.vue";
+import type { RecordText } from "../../supabase/functions/_shared/recordGuide";
 const h = useHealth(),
   route = useRoute(),
   q = ref(""),
   mine = ref(false);
+const selected = shallowRef<{ person: string; record: RecordText }>();
+watch(
+  () => h.data,
+  () => {
+    selected.value = undefined;
+  },
+);
 const tasks = [
   "Update my medication list",
   "Review family history with relatives",
@@ -25,12 +35,16 @@ const rows = computed(() =>
     .flatMap((m) => {
       const records: {
         m: typeof m;
-        e: { group: string; name: string; procedureDate?: string };
+        e: RecordText;
       }[] = m.entries.map((e) => ({ m, e }));
       if (m.lifeStatus === "Deceased" && m.causeOfDeath) {
         records.push({
           m,
-          e: { group: "Reported cause of death", name: m.causeOfDeath },
+          e: {
+            group: "Reported cause of death",
+            name: m.causeOfDeath,
+            detail: "",
+          },
         });
       }
       return records;
@@ -45,34 +59,55 @@ const rows = computed(() =>
 </script>
 <template>
   <section class="page">
-    <template v-if="route.path === '/records'"
-      ><h1>Health records</h1>
-      <input
-        type="search"
-        aria-label="Search records"
-        placeholder="Search by name, category or condition"
-        v-model="q"
+    <template v-if="route.path === '/records'">
+      <div class="record-heading">
+        <h1>Health records</h1>
+        <RouterLink class="secondary" to="/record-connections"
+          ><Plug aria-hidden="true" />Connect apps</RouterLink
+        >
+      </div>
+      <p class="intro">
+        Choose <strong>Explain</strong> for plain-language definitions and
+        questions to ask at your next visit.
+      </p>
+      <div class="filters">
+        <input
+          type="search"
+          aria-label="Search records"
+          placeholder="Search by name, category or condition"
+          v-model="q"
+        />
+        <label class="choice"
+          ><input type="checkbox" v-model="mine" />My records only</label
+        >
+      </div>
+      <p>{{ rows.length }} {{ rows.length === 1 ? "record" : "records" }}</p>
+      <div class="row record" v-for="({ m, e }, i) in rows" :key="i">
+        <button class="open-record" @click="h.show(m.id, e.group)">
+          <img :src="portrait(m.id, m.avatar)" alt="" />
+          <span>
+            <b>{{ e.name }}</b>
+            <span class="meta"
+              >{{ m.name }} · {{ e.group
+              }}{{ e.procedureDate ? " · " + e.procedureDate : "" }}</span
+            >
+          </span>
+        </button>
+        <button
+          class="secondary explain"
+          :aria-label="'Explain ' + e.name + ' for ' + m.name"
+          aria-haspopup="dialog"
+          @click="selected = { person: m.name, record: e }"
+        >
+          <BookOpen aria-hidden="true" />Explain
+        </button>
+      </div>
+      <RecordAssistant
+        v-if="selected"
+        v-bind="selected"
+        @close="selected = undefined"
       />
-      <label class="choice"
-        ><input type="checkbox" v-model="mine" />My records only</label
-      >
-      <p>{{ rows.length }} records</p>
-      <button
-        class="row"
-        v-for="({ m, e }, i) in rows"
-        :key="i"
-        @click="h.show(m.id, e.group)"
-      >
-        <img :src="portrait(m.id, m.avatar)" alt="" />
-        <div>
-          {{ m.name }}
-          <p>
-            {{ e.group }}{{ e.procedureDate ? " · " + e.procedureDate : "" }}
-          </p>
-        </div>
-        <b class="wrap-anywhere">{{ e.name }}</b>
-      </button></template
-    >
+    </template>
     <template v-else
       ><h1>Preventive care</h1>
       <p>
@@ -122,3 +157,82 @@ const rows = computed(() =>
     </template>
   </section>
 </template>
+
+<style scoped>
+.record-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.page .record-heading h1 {
+  margin: 0;
+}
+.record-heading a {
+  font-size: 13px;
+  padding: 9px 12px;
+  gap: 6px;
+}
+.intro {
+  font-size: 14px;
+}
+.filters {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin: 20px 0 14px;
+}
+.filters .choice {
+  flex: none;
+  margin: 0;
+}
+.record {
+  padding: 8px 0;
+}
+.open-record {
+  text-align: left;
+  justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
+  gap: 14px;
+  padding: 8px 4px;
+}
+.open-record img {
+  flex: none;
+}
+.open-record b {
+  font-size: 15px;
+}
+.meta {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.explain {
+  gap: 7px;
+  padding: 10px 13px;
+}
+@media (max-width: 540px) {
+  .filters {
+    align-items: start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .open-record {
+    gap: 9px;
+  }
+  .open-record img {
+    width: 30px;
+    height: 30px;
+  }
+  .explain {
+    font-size: 13px;
+    padding: 11px 8px;
+  }
+}
+</style>

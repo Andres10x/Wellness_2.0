@@ -19,6 +19,10 @@ async function start() {
       { path: "/profile", component: () => import("./MyProfile.vue") },
       { path: "/family-links", component: () => import("./Connections.vue") },
       { path: "/records", component: Records },
+      {
+        path: "/record-connections",
+        component: () => import("./RecordConnections.vue"),
+      },
       { path: "/prevention", component: Records },
       { path: "/:rest(.*)", redirect: "/" },
     ],

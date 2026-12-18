@@ -7,35 +7,9 @@ import { defineStore } from "pinia";
 import { ref, computed } from "vue";
 import { attachment, deleteFile, type Attachment } from "./procedureFiles";
 import { z } from "zod";
-export const groups = [
-  "Conditions",
-  "Medications",
-  "Allergies",
-  "Procedures",
-  "Immunizations",
-] as const;
-export const catalog = [
-  "Asthma",
-  "Atrial fibrillation",
-  "Breast cancer",
-  "Celiac disease",
-  "Chronic kidney disease",
-  "Colorectal cancer",
-  "Coronary artery disease",
-  "Depression",
-  "Eczema",
-  "High cholesterol",
-  "Hypertension",
-  "Hypothyroidism",
-  "Migraine",
-  "Osteoarthritis",
-  "Osteoporosis",
-  "Psoriasis",
-  "Rheumatoid arthritis",
-  "Stroke",
-  "Type 1 diabetes",
-  "Type 2 diabetes",
-];
+import { groups } from "../../supabase/functions/_shared/recordGuide";
+export { groups };
+export { catalog } from "../../supabase/functions/_shared/medicalTerms";
 const entry = z.object({
   group: z.enum(groups),
   name: z.string().trim().min(1).max(70),

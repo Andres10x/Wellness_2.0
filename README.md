@@ -20,6 +20,48 @@ Open http://localhost:5173/ in a browser on the same machine. No credentials or 
 
 Edits stay in this browser's unencrypted localStorage under `kinwell.demo.v1`. To restore the fictional sample, remove only that key in browser developer tools and refresh. The local demo simulates three separate accounts within one browser. It provides no authentication or cross-device synchronization. Without Supabase settings this view runs entirely locally.
 
+### Personal record assistant
+
+Open **Health records** and select **Explain** beside an entry. Use **My records only** to filter to your own profile. Read the original note alongside the plain-language guide, ask about a term such as “What does ECG mean?” or select **Questions for my visit**. Select the record itself to open the member profile as before.
+
+The assistant works on one entry from the current account’s records list. It has no access to additional family trees or attached files. It does not save questions or answers. Closing the assistant clears its state. Built-in definitions, note explanations and suggested questions work without an AI model or API key.
+
+On supported devices, the browser’s [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) can also simplify the wording. If a model download is required, the user must choose it explicitly. **Simplify with AI** and questions the guide cannot answer can use an available local model. Each request uses a fresh session with only the category, record title, note and question. Kinwell sends none of this text to an external AI service. Browser and device support vary.
+
+Use fictional data only. These explanations are educational and have not been clinically reviewed. AI can make mistakes. Confirm medical interpretations with a clinician. No database or account permission changes are required.
+
+Run `npm test` for the glossary and note tests. With the demo running, use `node tests/record-assistant.mjs` for browser checks including simulated browser AI, cancellation, privacy and switching demo accounts.
+
+### Connect your AI or medical app
+
+Use fictional entries only. This separate feature gives a third party temporary read access. The built-in record assistant works without a connection.
+
+1. Sign in with a verified Kinwell account. Go to **Health records → Connect apps** or **My profile → AI & medical apps**. Add at least one record to your own profile.
+2. Select **New connection**, choose an app type, give it a label and choose 1 hour, 24 hours or 7 days. Select 1–50 records. Categories, titles and procedure dates are shared. Notes are off by default. Review the text for personal information before authorising. Relatives, attachments, account details and wearables are excluded.
+3. Copy the URL and save the token in the receiving app’s secret settings. The one-time display closes after five minutes or when you select **Done**. Never put tokens in a URL, chat, log, public file or Kinwell label. Use a separate token per app.
+4. Check **My connections** to see expiry and last use. **Revoke** removes the connection and blocks new reads. The receiving app may retain earlier copies. Revoke lost tokens and issue a new one if needed.
+
+**AI assistant.** Configure a remote [Streamable HTTP MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) server that supports a custom bearer token. Clients requiring OAuth alone are unsupported. If the client supports Agent Skills, place the optional [SKILL.md](public/kinwell-medical/SKILL.md) in a `kinwell-medical` directory within its skills location. The connection works without this file. Try “Explain my biopsy record in everyday language and suggest two questions for my clinician.” The external AI controls its own output and retention.
+
+The server offers `list_records`, `explain_record`, `define_medical_term`, `prepare_visit` and the `understand_my_record` prompt. Record numbers are local to the current selection. The glossary and prompts support educational explanations only. Unknown or missing facts require clinician confirmation.
+
+**Medical app.** Download the OpenAPI description from **Connect apps** and import it into a compatible server-side client. The download includes the project URL and no credentials. The [FHIR R4 collection](https://hl7.org/fhir/R4/bundle.html) has a temporary Patient reference, text-based entries and fresh IDs on each request. Unknown statuses and dates remain unknown. Do not use these IDs for matching or automatically append repeated exports. Validate the receiving platform’s profiles and code requirements separately. SMART on FHIR, chart import and writing records are outside this interface.
+
+| Route under `<project-url>/functions/v1/kinwell-connect` | Token | Response |
+| --- | --- | --- |
+| `POST /mcp` | MCP | Stateless JSON-RPC, one message up to 16 KiB. Send JSON and accept both JSON and event streams. |
+| `GET /v1/records` | API | JSON object with a `records` array |
+| `GET /v1/fhir` | API | `application/fhir+json` collection Bundle |
+
+Use HTTPS with `Authorization: Bearer <token>`. Browser-origin requests and query strings are rejected. Stop on 401. A 409 means a shared field or position changed. Review the selection and reissue the connection. A 429 means the token hit the 60-request limit for the minute. Wait 60 seconds. Use limited backoff for 503. Avoid caching or logging responses.
+
+#### Backend setup and recovery
+
+1. For a new project, complete verified account setup below. Apply `supabase/migrations/20261218051332_personal_record_connections.sql` once after the households migration. Check migration history first. The table uses owner-only row level security with restricted column permissions. The private function compares fingerprints of the exact shared fields and their positions against the current personal profile.
+2. Deploy `kinwell-connect` from the repository root using `supabase functions deploy kinwell-connect --project-ref "$PROJECT_REF"` after approval. Keep the function-specific config in `supabase/config.toml`. The handler checks a separate 256-bit bearer credential on every request in place of Supabase user JWTs. Only the Edge Function uses the hosted service credential to call the fixed redemption RPC. Keep all service credentials out of Vite and client apps.
+3. Run `npm test` for simulated PostgreSQL permissions, the MCP client and API checks. Run `node tests/record-connections.mjs` with the mock server on port 5188 described below. Check missing and invalid tokens for HTTP 401 on each deployed route. With a dedicated fictional account, confirm the selected fields, then revoke and verify 401 again.
+4. To suspend access during an incident, revoke service-role execution on `public.kin_record_access(text,text)` and revoke authenticated insert privileges on the six grant input columns listed in the migration. Leave owner deletion available. Reverting the web build alone leaves valid tokens usable. Restore a tested function and the migration’s explicit privileges only after review. Keep the table intact.
+
 ## Family accounts and invitations
 
 With both Supabase variables blank, open the top-right account menu and select **Family links** below **My profile**. From Emma, choose Ethan Miller and ethan@example.com. Create an invitation, switch the demo account to Ethan, choose Emma Miller as the sender's profile in his tree and accept. Switch back to see the connected address. Anyone using this browser can switch fictional users. No email is delivered. The demo uses separate local trees and a shared fictional inbox on the same origin.

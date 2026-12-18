@@ -1,0 +1,4 @@
+# Custom, expiring bearer tokens are authenticated on every request by
+# kinwell-connect. A user's Supabase JWT must never be given to another app.
+[functions.kinwell-connect]
+verify_jwt = false

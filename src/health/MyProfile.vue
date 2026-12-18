@@ -10,6 +10,7 @@ import {
   Trash2,
   ChevronDown,
   FileUp,
+  Plug,
 } from "lucide-vue-next";
 import { portrait, useHealth } from "./data";
 import { email } from "./connections";
@@ -145,6 +146,9 @@ function remove(day: string) {
       <button class="text-teal-800" @click="h.show('7')">
         View my medical history
       </button>
+      <RouterLink class="secondary" to="/record-connections"
+        ><Plug aria-hidden="true" />AI &amp; medical apps</RouterLink
+      >
     </article>
     <article>
       <h2><Watch />Wearable connections</h2>
