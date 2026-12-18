@@ -1,6 +1,7 @@
 import { daily } from "./habits";
 import { cloud, owner } from "../cloud";
-import { demo, demos } from "./connections";
+import { demo, demos, links, working } from "./connections";
+import { withoutMember } from "./memberRemoval";
 import { createAvatar } from "@dicebear/core";
 import * as personas from "@dicebear/personas";
 import { defineStore } from "pinia";
@@ -171,6 +172,7 @@ const schema = z.object({
     .record(z.string(), z.object({ x: z.number(), y: z.number() }))
     .optional(),
 });
+export type HealthTree = z.infer<typeof schema>;
 const key = "kinwell.demo.v1" + (demo === demos[0] ? "" : "." + demo);
 function demoSeed() {
   if (demo === demos[1])
@@ -204,7 +206,7 @@ export const useHealth = defineStore("health", () => {
     version = row.version;
     return true;
   }
-  function read(): z.infer<typeof schema> {
+  function read(): HealthTree {
     if (cloud) return { members: [] as Member[], tasks: [] as string[] };
 
     try {
@@ -225,22 +227,43 @@ export const useHealth = defineStore("health", () => {
   const pending = ref(false);
   const saved = ref(false);
   let active: Promise<boolean> | undefined;
+  let deletion: HealthTree | undefined;
   const retired = new Map<string, Attachment>();
   function documents(members: Member[]) {
     return members.flatMap((m) =>
       m.entries.flatMap((e) => (e.document ? [e.document] : [])),
     );
   }
-  function save(next: z.infer<typeof schema>) {
+  function publish(next: HealthTree) {
+    // Only remove replaced files after the new snapshot is durable.
+    for (const doc of documents(data.value.members)) retired.set(doc.id, doc);
+    for (const doc of documents(next.members)) retired.delete(doc.id);
+    data.value = next;
+  }
+  function save(next: HealthTree) {
+    if (deletion) return Promise.resolve(false);
     const result = schema.safeParse(next);
     if (!result.success) {
       error.value = "Check the required fields before saving.";
       return Promise.resolve(false);
     }
-    // Only remove replaced files after the new snapshot is durable.
-    for (const doc of documents(data.value.members)) retired.set(doc.id, doc);
-    for (const doc of documents(result.data.members)) retired.delete(doc.id);
-    data.value = result.data;
+    publish(result.data);
+    pending.value = true;
+    return flush();
+  }
+  function deleteMember(id: string) {
+    if (
+      pending.value ||
+      active ||
+      working.value ||
+      selected.value !== id ||
+      links.value.some((link) => link.member === id)
+    )
+      return Promise.resolve(false);
+    const next = withoutMember(data.value, id);
+    if (!next) return Promise.resolve(false);
+    // Unlike autosaved edits, keep the profile visible until storage confirms.
+    deletion = next;
     pending.value = true;
     return flush();
   }
@@ -256,7 +279,7 @@ export const useHealth = defineStore("health", () => {
     try {
       // Each edit replaces the snapshot. Coalesce changes during a write.
       while (pending.value) {
-        const clean = data.value;
+        let clean = deletion ?? data.value;
         if (cloud) {
           const table = cloud.from("health_trees");
           const payload = { body: clean, version: version + 1 };
@@ -276,13 +299,21 @@ export const useHealth = defineStore("health", () => {
           }
           version = row.version;
         } else localStorage.setItem(key, JSON.stringify(clean));
+        if (deletion) {
+          publish(deletion);
+          deletion = undefined;
+          clean = data.value;
+          selected.value = "7";
+          expanded.value = "Conditions";
+          panel.value = false;
+        }
         if (clean === data.value && retired.size) {
           const obsolete = [...retired.values()];
           retired.clear();
           const results = await Promise.allSettled(obsolete.map(deleteFile));
           if (results.some((result) => result.status === "rejected"))
             error.value =
-              "Record saved, but a removed document may remain in storage.";
+              "Changes saved, but a removed document may remain in storage.";
         }
         pending.value = clean !== data.value;
       }
@@ -292,6 +323,11 @@ export const useHealth = defineStore("health", () => {
       error.value = "Changes not saved. Check your connection or storage.";
       return false;
     } finally {
+      // Never replay a failed deletion on reconnect or a later autosave.
+      if (deletion) {
+        deletion = undefined;
+        pending.value = false;
+      }
       active = undefined;
       saving.value = false;
     }
@@ -318,6 +354,7 @@ export const useHealth = defineStore("health", () => {
     panel,
     show,
     update,
+    deleteMember,
     save,
     load,
     saving,

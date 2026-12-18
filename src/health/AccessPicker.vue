@@ -6,7 +6,12 @@ const props = defineProps<{ initial?: Access }>();
 const h = useHealth();
 const grant = ref<Access>(
   props.initial
-    ? { ...props.initial, ids: [...props.initial.ids] }
+    ? {
+        ...props.initial,
+        ids: props.initial.ids.filter((id) =>
+          h.data.members.some((m) => m.id === id),
+        ),
+      }
     : privateAccess(),
 );
 function shareFamily() {

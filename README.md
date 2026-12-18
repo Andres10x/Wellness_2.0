@@ -16,6 +16,7 @@ Open http://localhost:5173/ in a browser on the same machine. No credentials or 
 - Select a person, expand a history category and choose **Add record**. Select an existing entry to edit. Choose **Conditions** and answer Yes to reveal the age field.
 - Enter a date of birth to calculate age. Existing profiles keep their recorded age until a birth date is supplied. For deceased relatives, enter the date of death if known to calculate age at death. Changing back to Alive clears the date and cause of death.
 - Add a relative with up to two existing parents. Drag cards to save their positions. Pan, zoom or select **Fit tree** to change the view while keeping your arrangement. Solid Vue Flow lines show saved parent links. A dashed line connects a separate branch to you unless its connecting member is a cousin. This does not change parent records.
+- To remove a relative you added, select their card and choose **Delete family member** below **Add record**. If prompted, disconnect the Family link or cancel the pending invitation first. Review the records, files and parent links affected and confirm **Delete member**. Deletion is permanent. Children and other relatives keep their profiles. Your own profile and profiles visible only through someone else's sharing are protected.
 - Search the tree to highlight matching profiles. Browse **Health records** for the full search list. **Preventive care** groups repeated condition names and stores personal checklist progress.
 
 Edits stay in this browser's unencrypted localStorage under `kinwell.demo.v1`. To restore the fictional sample, remove only that key in browser developer tools and refresh. The local demo simulates three separate accounts within one browser. It provides no authentication or cross-device synchronization. Without Supabase settings this view runs entirely locally.
@@ -81,6 +82,8 @@ Run node tests/accounts.mjs against the demo server. To run the mocked authentic
 ## Verification and architecture
 
 Run `npm run test:health` with Vite running at port 5173 and Chromium at /usr/bin/chromium. It uses fresh browser contexts and checks desktop, tablet and phone widths. Run `npm test` for the existing server and interoperability tests.
+
+Run `node tests/delete-member.mjs` against the demo and `node tests/delete-member-account.mjs` against the mocked account server on port 5188. Deletion waits for the versioned tree save before removing files that no other entry references. If the save fails, refresh to check the stored tree before trying again. A completed disconnection remains in effect even if profile deletion is cancelled.
 
 Vue Router mounts the tree and records views. The Pinia store in src/health/data.ts owns local reads, writes and validation. Profile and Edit are shared across views. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for limitations and future milestones.
 

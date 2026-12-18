@@ -15,6 +15,7 @@ import {
 } from "lucide-vue-next";
 import { groups, useHealth, portrait } from "./data";
 import Edit from "./Edit.vue";
+import DeleteMember from "./DeleteMember.vue";
 import { links } from "./connections";
 const h = useHealth(),
   person = computed(() => h.current),
@@ -107,8 +108,20 @@ function remove(i: number) {
     >
       <Plus />Add record
     </button>
+    <button
+      v-if="person.id !== '7' && person.role !== 'You'"
+      class="delete-member"
+      @click="mode = 'delete'"
+    >
+      <Trash2 aria-hidden="true" />Delete family member
+    </button>
+    <DeleteMember
+      v-if="mode === 'delete'"
+      :member="person"
+      @close="mode = ''"
+    />
     <Edit
-      v-if="mode"
+      v-else-if="mode"
       :record="mode === 'record'"
       :edit="mode === 'person'"
       :index="mode === 'record' ? index : undefined"
@@ -116,3 +129,15 @@ function remove(i: number) {
     />
   </aside>
 </template>
+
+<style scoped>
+.delete-member {
+  color: #a32c3a;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+}
+.delete-member:hover {
+  background: #fff1f2;
+}
+</style>
