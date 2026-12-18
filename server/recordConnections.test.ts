@@ -55,7 +55,11 @@ test("record capabilities use owner permissions and live, exact record selection
         name: "Private",
         role: "You",
         entries: [
-          ...entries.map((e) => ({ ...e, document: { name: "Private.pdf" } })),
+          ...entries.map((e) => ({
+            ...e,
+            documentDate: "2024-01-02",
+            document: { name: "Private.pdf" },
+          })),
           { group: "Conditions", name: "Hidden", detail: "" },
         ],
       },
@@ -174,7 +178,7 @@ test("record capabilities use owner permissions and live, exact record selection
     );
   assert.doesNotMatch(
     JSON.stringify(bundle),
-    /Hidden|Private|Confidential|Family|completed|Past/,
+    /Hidden|Private|Confidential|Family|completed|Past|2024-01-02/,
   );
   const client = new Client({ name: "sample", version: "1" });
   t.after(() => client.close());
@@ -198,7 +202,7 @@ test("record capabilities use owner permissions and live, exact record selection
   );
   const procedure = await call("explain_record", { record: 2 });
   assert.match(procedure, /Confidential · résumé/);
-  assert.doesNotMatch(procedure, /Private|Hidden/);
+  assert.doesNotMatch(procedure, /Private|Hidden|2024-01-02/);
   assert.match(await call("prepare_visit", { record: 2 }), /procedure done/);
   assert.match(
     await call("define_medical_term", { term: "CBC" }),

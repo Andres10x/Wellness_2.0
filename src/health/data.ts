@@ -5,7 +5,7 @@ import { createAvatar } from "@dicebear/core";
 import * as personas from "@dicebear/personas";
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
-import { attachment, deleteFile, type Attachment } from "./procedureFiles";
+import { attachment, deleteFile, type Attachment } from "./medicalFiles";
 import { z } from "zod";
 import { groups } from "../../supabase/functions/_shared/recordGuide";
 export { groups };
@@ -14,6 +14,7 @@ const entry = z.object({
   group: z.enum(groups),
   name: z.string().trim().min(1).max(70),
   procedureDate: z.iso.date().optional(),
+  documentDate: z.iso.date().optional(),
   document: attachment.optional(),
   detail: z.string().max(240),
 });

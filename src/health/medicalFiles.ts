@@ -8,6 +8,7 @@ export const attachment = z.object({
   format: z.enum(["pdf", "jpg", "png"]),
 });
 export type Attachment = z.infer<typeof attachment>;
+// Keep the original bucket and IndexedDB names so existing files stay accessible.
 const bucket = cloud?.storage.from("procedure-documents");
 
 function path(file: Attachment) {
@@ -80,7 +81,7 @@ export async function downloadFile(doc: Attachment) {
   if (!blob) throw Error("Document unavailable");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "procedure-" + doc.id.slice(0, 8) + "." + doc.format;
+  a.download = "record-" + doc.id.slice(0, 8) + "." + doc.format;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }

@@ -30,7 +30,7 @@ function remove(i: number) {
   if (
     confirm(
       person.value.entries[i].document
-        ? "Delete this procedure and its attached document?"
+        ? "Delete this record and its attached document?"
         : "Remove this record?",
     )
   )
@@ -88,7 +88,8 @@ function remove(i: number) {
           "
         >
           <b>{{ e.name }}</b>
-          <p v-if="e.procedureDate">{{ e.procedureDate }}</p>
+          <p v-if="e.procedureDate">Procedure date · {{ e.procedureDate }}</p>
+          <p v-if="e.documentDate">Document date · {{ e.documentDate }}</p>
           <p v-if="e.document">Document attached · Edit to download</p>
           <p>{{ e.detail || "No notes" }}</p></button
         ><button :aria-label="'Remove ' + e.name" @click="remove(e.i)">

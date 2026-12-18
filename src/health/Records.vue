@@ -36,7 +36,14 @@ const rows = computed(() =>
       const records: {
         m: typeof m;
         e: RecordText;
-      }[] = m.entries.map((e) => ({ m, e }));
+        documentDate?: string;
+        attached?: boolean;
+      }[] = m.entries.map(({ document, documentDate, ...e }) => ({
+        m,
+        e,
+        documentDate,
+        attached: !!document,
+      }));
       if (m.lifeStatus === "Deceased" && m.causeOfDeath) {
         records.push({
           m,
@@ -49,8 +56,8 @@ const rows = computed(() =>
       }
       return records;
     })
-    .filter(({ m, e }) =>
-      [m.name, e.group, e.name, e.procedureDate]
+    .filter(({ m, e, documentDate }) =>
+      [m.name, e.group, e.name, e.procedureDate, documentDate]
         .join(" ")
         .toLowerCase()
         .includes(q.value.toLowerCase()),
@@ -74,7 +81,7 @@ const rows = computed(() =>
         <input
           type="search"
           aria-label="Search records"
-          placeholder="Search by name, category or condition"
+          placeholder="Search by name, category or date"
           v-model="q"
         />
         <label class="choice"
@@ -82,15 +89,25 @@ const rows = computed(() =>
         >
       </div>
       <p>{{ rows.length }} {{ rows.length === 1 ? "record" : "records" }}</p>
-      <div class="row record" v-for="({ m, e }, i) in rows" :key="i">
+      <div
+        class="row record"
+        v-for="({ m, e, documentDate, attached }, i) in rows"
+        :key="i"
+      >
         <button class="open-record" @click="h.show(m.id, e.group)">
           <img :src="portrait(m.id, m.avatar)" alt="" />
           <span>
             <b>{{ e.name }}</b>
             <span class="meta"
               >{{ m.name }} · {{ e.group
-              }}{{ e.procedureDate ? " · " + e.procedureDate : "" }}</span
+              }}{{
+                e.procedureDate ? " · Procedure date " + e.procedureDate : ""
+              }}</span
             >
+            <span v-if="documentDate || attached" class="meta">
+              {{ attached ? "Document attached" : "Document date"
+              }}{{ documentDate ? " · " + documentDate : "" }}
+            </span>
           </span>
         </button>
         <button

@@ -3,10 +3,10 @@ import { ageLabel, ageOf, localDay } from "./dates";
 import { computed, ref, onMounted, watch, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import { surnameParts } from "./surnameColours";
-import { attachFile, downloadFile } from "./procedureFiles";
+import { attachFile, downloadFile } from "./medicalFiles";
 import { cloud } from "../cloud";
 import AvatarPicker from "./AvatarPicker.vue";
-import { X } from "lucide-vue-next";
+import { Paperclip, X } from "lucide-vue-next";
 import { useHealth, groups, catalog, type Entry, type Member } from "./data";
 const props = defineProps<{
   record?: boolean;
@@ -189,6 +189,7 @@ const avatar = ref(props.edit ? p.avatar : undefined);
 const preparing = ref(false);
 const closing = ref(false);
 const procedureDate = ref(existing?.procedureDate ?? "");
+const documentDate = ref(existing?.documentDate ?? "");
 const report = ref(existing?.document);
 const fileError = ref("");
 async function uploadReport(event: Event) {
@@ -198,7 +199,8 @@ async function uploadReport(event: Event) {
   if (!file || preparing.value) return;
   fileError.value = "";
   if (!form.value?.reportValidity() || !valid()) {
-    fileError.value = "Enter a record name before attaching a document.";
+    fileError.value =
+      "Complete the required fields before attaching a document.";
     return;
   }
   preparing.value = true;
@@ -224,9 +226,7 @@ async function downloadReport() {
 function removeReport() {
   if (!form.value?.reportValidity() || !valid()) return;
   if (
-    confirm(
-      "Remove this document from the procedure and delete its stored file?",
-    )
+    confirm("Remove this document from the record and delete its stored file?")
   ) {
     report.value = undefined;
     dirty.value = true;
@@ -258,6 +258,7 @@ watch(
     group,
     detail,
     procedureDate,
+    documentDate,
     known,
     onset,
     ongoing,
@@ -295,7 +296,8 @@ function persist() {
         group.value === "Procedures"
           ? procedureDate.value || undefined
           : undefined,
-      document: group.value === "Procedures" ? report.value : undefined,
+      documentDate: documentDate.value || undefined,
+      document: report.value,
     });
     void h.update({ ...p, entries });
   } else {
@@ -372,6 +374,7 @@ onBeforeUnmount(() => {
 <template>
   <dialog
     ref="dialog"
+    :class="{ 'record-dialog': record }"
     aria-labelledby="dialogTitle"
     @cancel.prevent="finish(true)"
   >
@@ -399,7 +402,7 @@ onBeforeUnmount(() => {
       <p>{{ record ? p.name + " · " : "" }}Use fictional information only.</p>
       <template v-if="record">
         <label
-          >Category<select v-model="group" :disabled="!!report">
+          >Category<select v-model="group">
             <option v-for="g in groups" :key="g">{{ g }}</option>
           </select></label
         >
@@ -415,43 +418,13 @@ onBeforeUnmount(() => {
         <datalist id="catalog">
           <option v-for="c in catalog" :key="c">{{ c }}</option>
         </datalist>
-        <template v-if="group === 'Procedures'">
-          <label
-            >Procedure date<input
-              type="date"
-              v-model="procedureDate"
-              min="0001-01-01"
-              max="9999-12-31"
-          /></label>
-          <fieldset>
-            <legend>Hospital or doctor’s document</legend>
-            <p>
-              PDF, JPEG or PNG · Up to 5 MB ·
-              {{
-                cloud
-                  ? "Private to your account"
-                  : "Stored in this browser only"
-              }}
-            </p>
-            <template v-if="report">
-              <p class="wrap-anywhere">{{ report.name }}</p>
-              <div class="flex gap-2">
-                <button type="button" class="secondary" @click="downloadReport">
-                  Download
-                </button>
-                <button type="button" @click="removeReport">Remove file</button>
-              </div>
-              <p>Remove the file before changing category.</p>
-            </template>
-            <label v-else
-              >Attach document<input
-                type="file"
-                accept="application/pdf,image/jpeg,image/png"
-                @change="uploadReport"
-            /></label>
-            <p v-if="fileError" role="alert">{{ fileError }}</p>
-          </fieldset>
-        </template>
+        <label v-if="group === 'Procedures'"
+          >Procedure date<input
+            type="date"
+            v-model="procedureDate"
+            min="0001-01-01"
+            max="9999-12-31"
+        /></label>
         <template v-if="group === 'Conditions' && !existing">
           <label
             >Is the age at first record known?<select v-model="known" required>
@@ -477,6 +450,43 @@ onBeforeUnmount(() => {
             </select></label
           >
         </template>
+        <fieldset class="record-document">
+          <legend>Medical document <span>· Optional</span></legend>
+          <p id="file-format">PDF, JPEG or PNG · Up to 5 MB</p>
+          <div class="document-controls">
+            <label
+              >Document date<input
+                type="date"
+                v-model="documentDate"
+                min="0001-01-01"
+                max="9999-12-31"
+            /></label>
+            <label v-if="!report" class="secondary attach">
+              <Paperclip aria-hidden="true" />Attach document
+              <input
+                type="file"
+                accept="application/pdf,image/jpeg,image/png"
+                aria-describedby="file-format"
+                @change="uploadReport"
+              />
+            </label>
+          </div>
+          <template v-if="report">
+            <p class="wrap-anywhere">{{ report.name }}</p>
+            <div class="flex flex-wrap gap-2 my-2">
+              <button type="button" class="secondary" @click="downloadReport">
+                Download
+              </button>
+              <button type="button" @click="removeReport">Remove file</button>
+            </div>
+          </template>
+          <p>
+            {{
+              cloud ? "Private to your account" : "Stored in this browser only"
+            }}
+          </p>
+          <p v-if="fileError" role="alert">{{ fileError }}</p>
+        </fieldset>
         <label
           >Notes<textarea v-model="detail" :maxlength="existing ? 240 : 175" />
         </label>
@@ -654,3 +664,66 @@ onBeforeUnmount(() => {
     </form>
   </dialog>
 </template>
+
+<style scoped>
+.record-document {
+  min-width: 0;
+  max-height: none;
+  overflow: visible;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+legend {
+  padding: 0 4px;
+}
+legend span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.document-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  margin: 10px 0;
+}
+.document-controls label {
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 170px;
+}
+.attach {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  padding-inline: 8px;
+  gap: 6px;
+  border-radius: 9px;
+}
+.attach > * {
+  margin: 0;
+}
+.attach input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.attach:focus-within {
+  outline: 3px solid #549ce7;
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  .record-dialog {
+    max-height: 94dvh;
+    padding: 16px;
+  }
+  .record-dialog form > label,
+  .record-document {
+    margin: 10px 0;
+  }
+}
+</style>

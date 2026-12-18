@@ -144,9 +144,11 @@ For the simulated slow-write and retry test, run the confirmation test server ab
 ### Profile pictures
 Open a member’s profile, select Edit profile and choose an illustration or upload a JPG, PNG or WebP up to 10 MB. Reset restores the original illustration. Use fictional images only. The browser center-crops and re-encodes the image as a 160 × 160 JPEG. Only the thumbnail is saved in the tree, which has a shared 1 MiB database limit. Family links do not share pictures. Run `node tests/avatar.mjs` against the local demo.
 
-### Procedure dates and documents
+### Medical history documents and dates
 
-Use fictional files only. In Add record or Edit record, choose Procedures, enter a name and optionally select a date and one PDF, PNG or JPEG up to 5 MB. Reopen the record to download or remove the file. File signature checks do not scan for malware.
+Use fictional files only. In **Medical history → Add record** or **Edit record**, complete the required fields. Conditions, Medications, Allergies, Procedures and Immunizations each support an optional **Document date** and one PDF, PNG or JPEG up to 5 MB. For Procedures, the procedure date and the date on the report can differ. Search Health records by document date using YYYY-MM-DD.
+
+Reopen a record to download or remove its file. Removing the file leaves the document date editable. Attachments and document dates stay out of Family links, AI and medical app exports. File signature checks do not scan for malware.
 
 Demo mode saves files in unencrypted IndexedDB (`kinwell.procedures`) separately from localStorage. Clearing only the tree leaves files behind. Clearing browser data can permanently remove demo files.
 
