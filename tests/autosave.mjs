@@ -57,7 +57,7 @@ try {
     row = req.postDataJSON();
     return route.fulfill({ json: [{ version: row.version }] });
   });
-  await page.goto("http://localhost:5193/#/prevention");
+  await page.goto("http://localhost:5193/prevention/");
   const boxes = page.getByRole("checkbox");
   await boxes.nth(0).check();
   await boxes.nth(1).check();

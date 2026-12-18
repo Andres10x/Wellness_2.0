@@ -1,6 +1,6 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
-import { createRouter, createWebHashHistory } from "vue-router";
+import { createRouter, createWebHistory } from "vue-router";
 import "@fontsource-variable/inter";
 import "@vue-flow/core/dist/style.css";
 import "@vue-flow/core/dist/theme-default.css";
@@ -9,23 +9,39 @@ import Account from "./Account.vue";
 import Tree from "./Tree.vue";
 import Records from "./Records.vue";
 import { cloud } from "../cloud";
-// Let Supabase consume the confirmation fragment before hash routing starts.
+import { paths } from "./paths";
+
 async function start() {
+  // Let Supabase process confirmation links before migrating old bookmarks.
   await cloud?.auth.getSession();
   const router = createRouter({
-    history: createWebHashHistory(),
+    history: createWebHistory(import.meta.env.BASE_URL),
     routes: [
-      { path: "/", component: Tree },
-      { path: "/profile", component: () => import("./MyProfile.vue") },
-      { path: "/family-links", component: () => import("./Connections.vue") },
-      { path: "/records", component: Records },
+      { path: paths.tree, component: Tree },
+      { path: paths.profile, component: () => import("./MyProfile.vue") },
+      { path: paths.familyLinks, component: () => import("./Connections.vue") },
+      { path: paths.records, component: Records },
       {
-        path: "/record-connections",
+        path: paths.recordConnections,
         component: () => import("./RecordConnections.vue"),
       },
-      { path: "/prevention", component: Records },
-      { path: "/:rest(.*)", redirect: "/" },
+      { path: paths.prevention, component: Records },
+      { path: "/:rest(.*)", redirect: paths.tree },
     ],
+  });
+  router.beforeEach(({ hash, path, query, matched }) => {
+    if (hash.startsWith("#/")) {
+      // Only known routes can move from an old bookmark into the public path.
+      const oldPath = hash.slice(1).split(/[?#]/, 1)[0];
+      const target = Object.values(paths).find(
+        (p) => p === oldPath || p === oldPath + "/",
+      );
+      return { path: target ?? paths.tree, query, replace: true };
+    }
+    // Keep directory URLs consistent even on hosts that accept a missing slash.
+    const canonical = matched[0]?.path;
+    if (canonical && canonical !== path)
+      return { path: canonical, query, hash, replace: true };
   });
   createApp(Account).use(createPinia()).use(router).mount("#app");
 }

@@ -119,7 +119,7 @@ try {
   assert.match(await menu.nth(1).innerText(), /Family links/);
   assert.match(await menu.nth(2).innerText(), /Log out/);
   await click("Family links");
-  await p.waitForURL("**/#/family-links");
+  await p.waitForURL("**/family-links/");
   await p.getByRole("heading", { name: "Family links" }).waitFor();
   assert.equal(await p.locator("dialog[open]").count(), 0);
   if (process.env.LEGACY_LINKS)
@@ -155,7 +155,7 @@ try {
     access: { ...invitation.access, role: "Viewer", all: true },
   };
   await p.getByRole("link", { name: "Family tree" }).click();
-  await p.waitForURL("**/#/");
+  await p.waitForURL("http://localhost:5188/");
   await p.reload();
   const cards = p.locator(".card");
   await cards.filter({ hasText: "Test Relative" }).waitFor();

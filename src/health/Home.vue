@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from "./paths";
 import { ref, onUnmounted, watch } from "vue";
 import {
   HeartPulse,
@@ -16,9 +17,9 @@ import { useRoute } from "vue-router";
 const h = useHealth(),
   route = useRoute();
 const links = [
-  { url: "/", icon: Network, title: "Family tree" },
-  { url: "/records", icon: ClipboardList, title: "Health records" },
-  { url: "/prevention", icon: ShieldCheck, title: "Preventive care" },
+  { url: paths.tree, icon: Network, title: "Family tree" },
+  { url: paths.records, icon: ClipboardList, title: "Health records" },
+  { url: paths.prevention, icon: ShieldCheck, title: "Preventive care" },
 ];
 
 const feedback = ref("");
@@ -53,7 +54,7 @@ function refreshInbox(event?: Event) {
     working.value ||
     joining.value ||
     h.pending ||
-    route.path === "/family-links"
+    route.path === paths.familyLinks
   )
     return;
   void sync(event ? "list" : "check");
@@ -98,7 +99,7 @@ onUnmounted(() => {
     <button v-if="h.error && h.pending" @click="h.flush()">Retry</button>
   </div>
   <div
-    v-if="route.path !== '/family-links' && (incoming.length || notice)"
+    v-if="route.path !== paths.familyLinks && (incoming.length || notice)"
     class="inbox"
   >
     <span role="status">{{
@@ -108,7 +109,9 @@ onUnmounted(() => {
           ? "1 family invitation"
           : incoming.length + " family invitations"
     }}</span>
-    <RouterLink to="/family-links" @click="h.panel = false">Review</RouterLink>
+    <RouterLink :to="paths.familyLinks" @click="h.panel = false"
+      >Review</RouterLink
+    >
   </div>
   <main>
     <RouterView :key="route.path" /><button
@@ -117,9 +120,9 @@ onUnmounted(() => {
       aria-label="Close profile"
       @click="h.panel = false"
     /><Profile
-      v-if="route.path === '/' || h.panel"
+      v-if="route.path === paths.tree || h.panel"
       :key="h.selected + h.expanded"
-      :class="{ visible: h.panel, overlay: route.path !== '/' }"
+      :class="{ visible: h.panel, overlay: route.path !== paths.tree }"
     />
   </main>
 </template>

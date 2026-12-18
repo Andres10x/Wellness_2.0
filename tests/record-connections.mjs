@@ -122,7 +122,7 @@ try {
     return route.abort();
   });
   await page.goto(
-    (process.env.TEST_URL ?? "http://localhost:5188/") + "#/records",
+    (process.env.TEST_URL ?? "http://localhost:5188/") + "records/",
   );
   await page.getByLabel("Email").fill(user.email);
   await page.getByLabel("Password").fill("fixture-password");

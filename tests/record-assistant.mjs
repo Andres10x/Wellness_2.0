@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
-const url = (process.env.TEST_URL ?? "http://localhost:5173/") + "#/records";
+const url = (process.env.TEST_URL ?? "http://localhost:5173/") + "records/";
 const errors = [];
 try {
   for (const width of [1440, 820, 390, 320]) {

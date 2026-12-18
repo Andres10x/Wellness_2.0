@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from "./paths";
 import { useRouter } from "vue-router";
 import { ref, onUnmounted } from "vue";
 import { ChevronDown, LogOut, UserRound, Users } from "lucide-vue-next";
@@ -71,14 +72,14 @@ async function logout() {
     </button>
     <div v-if="open" class="dropdown">
       <button
-        @click="navigate('/profile')"
-        :aria-current="$route.path === '/profile' ? 'page' : undefined"
+        @click="navigate(paths.profile)"
+        :aria-current="$route.path === paths.profile ? 'page' : undefined"
       >
         <UserRound aria-hidden="true" />My profile
       </button>
       <button
-        @click="navigate('/family-links')"
-        :aria-current="$route.path === '/family-links' ? 'page' : undefined"
+        @click="navigate(paths.familyLinks)"
+        :aria-current="$route.path === paths.familyLinks ? 'page' : undefined"
       >
         <Users aria-hidden="true" />Family links
         <span v-if="incoming.length" aria-hidden="true" class="count">{{

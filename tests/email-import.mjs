@@ -207,7 +207,7 @@ try {
   await refresh();
   await page.getByText("2 family invitations").waitFor();
   await page.getByRole("link", { name: "Review" }).click();
-  await page.waitForURL("**/#/family-links");
+  await page.waitForURL("**/family-links/");
   await page.getByRole("heading", { name: "Family links" }).waitFor();
   assert.equal(await page.locator("dialog[open]").count(), 0);
   assert.equal(

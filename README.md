@@ -83,6 +83,10 @@ Run node tests/accounts.mjs against the demo server. To run the mocked authentic
 
 Run `npm run test:health` with Vite running at port 5173 and Chromium at /usr/bin/chromium. It uses fresh browser contexts and checks desktop, tablet and phone widths. Run `npm test` for the existing server and interoperability tests.
 
+Everyone uses the same page addresses, including `/Wellness_2.0/`, `/Wellness_2.0/profile/` and `/Wellness_2.0/records/` on GitHub Pages. Signing in selects the account. Sending a URL grants no access to the sender’s data. Use separate browser profiles to keep two accounts signed in on one device.
+
+Vue Router uses browser history under the configured Vite base. Register each new page in `src/health/paths.ts` and `src/health/start.ts`. The build generates a directory index for each route so a direct visit or reload works on static hosting. Existing Kinwell bookmarks such as `#/records` open the matching page. With both Supabase variables blank, run `npm run build:pages && node tests/clean-urls.mjs` to check the static build without a fallback server. The simulated Auth test under **Email confirmation recovery** checks two sessions at the same address.
+
 Run `node tests/delete-member.mjs` against the demo and `node tests/delete-member-account.mjs` against the mocked account server on port 5188. Deletion waits for the versioned tree save before removing files that no other entry references. If the save fails, refresh to check the stored tree before trying again. A completed disconnection remains in effect even if profile deletion is cancelled.
 
 Vue Router mounts the tree and records views. The Pinia store in src/health/data.ts owns local reads, writes and validation. Profile and Edit are shared across views. See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for limitations and future milestones.
@@ -184,7 +188,7 @@ The layout migration replaces only `public.kin_shared`. Its response adds numeri
 
 ### Family link access
 
-Open the account menu in the top-right corner and choose **Family links** below **My profile**. The dedicated page at `#/family-links` lists connections and invitations, with incoming requests first. The invitation banner’s **Review** link goes to the same page.
+Open the account menu in the top-right corner and choose **Family links** below **My profile**. The dedicated page at `/Wellness_2.0/family-links/` on GitHub Pages lists connections and invitations, with incoming requests first. The invitation banner’s **Review** link goes to the same page.
 
 The sender owns their tree. Access is one-way. Existing links and new invitations default to **Private** (email only). In Family links, set the access level when inviting someone or choose **Manage access** on a pending or accepted invitation. The recipient can open **View shared profiles** after accepting. Accepted links load automatically on sign-in. Kinwell checks for invitations every minute while active and when returning to the app. Open Family links to refresh immediately. The tree shows authorised profiles without copying them into your saved tree. Revoked access removes the shared profiles on refresh. An automatic acceptance choice creates a local “Linked relative” entry for the sender. Their authorised name appears on the tree until access changes or you set your own local name. A sender and recipient are matched by their link, and two different senders can share separate profiles of the same person. Kinwell never merges people by name.
 

@@ -81,7 +81,7 @@ try {
     errors.push(url.pathname);
     return route.abort();
   });
-  await page.goto("http://localhost:5188/#/records");
+  await page.goto("http://localhost:5188/records/");
   await page.getByLabel("Email").fill(user.email);
   await page.getByLabel("Password").fill("fixture-password");
   const button = (name) => page.getByRole("button", { name, exact: true });

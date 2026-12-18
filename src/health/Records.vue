@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from "./paths";
 import { computed, ref, shallowRef, watch } from "vue";
 import { BookOpen, Plug } from "lucide-vue-next";
 import { useRoute } from "vue-router";
@@ -66,10 +67,10 @@ const rows = computed(() =>
 </script>
 <template>
   <section class="page">
-    <template v-if="route.path === '/records'">
+    <template v-if="route.path === paths.records">
       <div class="record-heading">
         <h1>Health records</h1>
-        <RouterLink class="secondary" to="/record-connections"
+        <RouterLink class="secondary" :to="paths.recordConnections"
           ><Plug aria-hidden="true" />Connect apps</RouterLink
         >
       </div>

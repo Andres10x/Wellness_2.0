@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from "./paths";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import {
   ArrowLeft,
@@ -223,7 +224,7 @@ async function copy(value: string, what: string) {
 
 <template>
   <section ref="page" class="page integrations">
-    <RouterLink class="back" to="/records"
+    <RouterLink class="back" :to="paths.records"
       ><ArrowLeft />Health records</RouterLink
     >
     <h1>AI &amp; medical apps</h1>

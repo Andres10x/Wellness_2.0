@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from "./paths";
 import { ageLabel } from "./dates";
 import { computed, ref } from "vue";
 import { Capacitor } from "@capacitor/core";
@@ -146,7 +147,7 @@ function remove(day: string) {
       <button class="text-teal-800" @click="h.show('7')">
         View my medical history
       </button>
-      <RouterLink class="secondary" to="/record-connections"
+      <RouterLink class="secondary" :to="paths.recordConnections"
         ><Plug aria-hidden="true" />AI &amp; medical apps</RouterLink
       >
     </article>

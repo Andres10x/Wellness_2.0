@@ -10,7 +10,7 @@ try {
     const edit = async () => {
       await page.getByLabel("Account menu").click();
       await page.getByRole("button", { name: "My profile" }).click();
-      await page.waitForURL("**/#/profile");
+      await page.waitForURL("**/profile/");
       await page.getByLabel("Edit profile").click();
     };
     await edit();

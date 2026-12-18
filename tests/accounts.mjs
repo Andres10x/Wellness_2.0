@@ -35,7 +35,7 @@ try {
     ["My profile", "Family links"],
   );
   await click("Family links");
-  await p.waitForURL("**/#/family-links");
+  await p.waitForURL("**/family-links/");
   await p.getByRole("heading", { name: "Family links" }).waitFor();
   assert.equal(await p.locator("dialog[open]").count(), 0);
   await p.goBack();
