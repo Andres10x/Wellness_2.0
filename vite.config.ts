@@ -4,6 +4,13 @@ import { defineConfig } from "vite";
 import { paths } from "./src/health/paths";
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      // Pages verifies assets/index-*.js as the single HTML entry. A shared
+      // dependency can also be called index, so keep chunks distinct.
+      output: { chunkFileNames: "assets/chunk-[name]-[hash].js" },
+    },
+  },
   plugins: [
     tailwind(),
     vue(),

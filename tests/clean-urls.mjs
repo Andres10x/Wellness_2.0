@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { readdir } from "node:fs/promises";
 import express from "express";
 import { chromium } from "playwright-core";
 
@@ -11,6 +12,11 @@ await once(server, "listening");
 const base = `http://127.0.0.1:${server.address().port}/Wellness_2.0/`;
 let browser;
 try {
+  // The Pages workflow resolves the deployed entry with this filename pattern.
+  const entries = (await readdir("dist/assets")).filter((name) =>
+    /^index-.*\.js$/.test(name),
+  );
+  assert.equal(entries.length, 1, "Expected exactly one Pages entry script");
   browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
   const page = await browser.newPage();
   page.setDefaultTimeout(8000);
@@ -35,6 +41,10 @@ try {
   }
   for (const [path, title] of screens) {
     assert.equal((await page.goto(base + path)).status(), 200);
+    assert.equal(
+      await page.locator('script[type="module"][src]').getAttribute("src"),
+      "/Wellness_2.0/assets/" + entries[0],
+    );
     await check(path, title);
     assert.equal((await page.reload()).status(), 200);
     await check(path, title);
