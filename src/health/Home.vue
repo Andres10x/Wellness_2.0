@@ -7,6 +7,7 @@ import {
   ClipboardList,
   ShieldCheck,
   Utensils,
+  Dumbbell,
 } from "lucide-vue-next";
 import AccountMenu from "./AccountMenu.vue";
 import { useHealth } from "./data";
@@ -22,6 +23,7 @@ const links = [
   { url: paths.records, icon: ClipboardList, title: "Health records" },
   { url: paths.prevention, icon: ShieldCheck, title: "Preventive care" },
   { url: paths.meals, icon: Utensils, title: "Meal plans" },
+  { url: paths.fitness, icon: Dumbbell, title: "Fitness" },
 ];
 
 const feedback = ref("");
@@ -130,6 +132,33 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+@media (max-width: 1230px) {
+  nav a {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+}
+@media (max-width: 880px) {
+  nav a {
+    padding-inline: 2px;
+    line-height: 1.15;
+    text-align: center;
+  }
+}
+@media (max-width: 760px) {
+  nav a {
+    justify-content: start;
+    gap: 3px;
+  }
+}
+@media (max-width: 370px) {
+  nav {
+    gap: 0;
+  }
+  nav a {
+    font-size: 10px;
+  }
+}
 .inbox {
   height: 44px;
   background: #e5f7f4;

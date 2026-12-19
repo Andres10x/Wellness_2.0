@@ -1,4 +1,5 @@
 import { daily } from "./habits";
+import { fitnessData } from "./workout";
 import { cloud, owner } from "../cloud";
 import { demo, demos, links, working } from "./connections";
 import { withoutMember } from "./memberRemoval";
@@ -180,6 +181,7 @@ const mealSettings = z.object({
 });
 export type MealSettings = z.infer<typeof mealSettings>;
 const schema = z.object({
+  fitness: fitnessData.optional(),
   mealSettings: mealSettings.optional(),
   habits: z.array(daily).max(366).optional(),
   members: z.array(member).min(1),

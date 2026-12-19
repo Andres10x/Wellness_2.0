@@ -1,38 +1,7 @@
 import type { RecordText } from "../../supabase/functions/_shared/recordGuide.ts";
 
-// The browser Prompt API is optional. Never substitute a remote service.
-type Availability =
-  "available" | "downloadable" | "downloading" | "unavailable";
-const options = {
-  expectedInputs: [{ type: "text", languages: ["en"] }],
-  expectedOutputs: [{ type: "text", languages: ["en"] }],
-};
-type DeviceModel = {
-  availability(config: typeof options): Promise<Availability>;
-  create(
-    config: typeof options & {
-      initialPrompts: { role: "system"; content: string }[];
-      signal: AbortSignal;
-    },
-  ): Promise<{
-    prompt(
-      input: string,
-      options: { signal: AbortSignal; responseConstraint: object },
-    ): Promise<string>;
-    destroy(): void;
-  }>;
-};
-function model() {
-  return (window as Window & { LanguageModel?: DeviceModel }).LanguageModel;
-}
-
-export async function deviceAvailability(): Promise<Availability> {
-  try {
-    return (await model()?.availability(options)) ?? "unavailable";
-  } catch {
-    return "unavailable";
-  }
-}
+import { createDeviceSession } from "./deviceModel.ts";
+export { deviceAvailability } from "./deviceModel.ts";
 
 const instructions = [
   "Explain the medical wording of one record in simple English for a non-medical reader.",
@@ -47,15 +16,8 @@ export async function explainOnDevice(
   question: string,
   signal: AbortSignal,
 ) {
-  const api = model();
-  if (!api) return;
-  // A fresh session for each answer prevents prior questions or another
-  // account's records from influencing the response.
-  const session = await api.create({
-    ...options,
-    signal,
-    initialPrompts: [{ role: "system", content: instructions }],
-  });
+  const session = await createDeviceSession(instructions, signal);
+  if (!session) return;
   try {
     signal.throwIfAborted();
     // Allow-list fields explicitly. Entries may also carry private file references.

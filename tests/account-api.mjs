@@ -192,8 +192,30 @@ try {
   assert.equal(row.body.mealSettings.style, "Vegetarian");
   await p.reload();
   await p.getByText(/Vegetarian ·/).waitFor();
+  await p.getByRole("link", { name: "Fitness" }).click();
+  await click("Set goal");
+  await p.getByLabel("My goal").selectOption("Build endurance");
+  const prevVersion = row.version;
+  const update = p.waitForRequest(
+    (r) => r.method() === "PATCH" && r.url().includes("/rest/v1/health_trees"),
+  );
+  await click("Save goal");
+  const scope = new URL((await update).url()).searchParams;
+  assert.equal(scope.get("owner"), "eq." + user.id);
+  assert.equal(scope.get("version"), "eq." + prevVersion);
+  await p.getByText("Saved", { exact: true }).waitFor();
+  await click("Log workout");
+  await p.getByLabel("Duration in minutes").fill("12");
+  await click("Save workout");
+  await p.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.deepEqual(row.body.members, before.body.members);
+  assert.equal(row.body.mealSettings.style, "Vegetarian");
+  assert.equal(row.body.fitness.target.goal, "Build endurance");
+  assert.equal(row.body.fitness.workouts[0].seconds, 720);
+  await p.reload();
+  await p.getByText("Walking · 12 min", { exact: true }).waitFor();
   console.log(
-    "Mock sign-in, onboarding, invitation acceptance and private meal settings passed",
+    "Mock sign-in, onboarding, invitation acceptance, private meal and workout settings passed",
   );
 } finally {
   await browser.close();

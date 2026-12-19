@@ -27,6 +27,7 @@ async function start() {
       },
       { path: paths.prevention, component: Records },
       { path: paths.meals, component: () => import("./MealPlans.vue") },
+      { path: paths.fitness, component: () => import("./Fitness.vue") },
       { path: "/:rest(.*)", redirect: paths.tree },
     ],
   });

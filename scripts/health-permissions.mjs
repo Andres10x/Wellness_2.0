@@ -13,10 +13,10 @@ if (existsSync(manifest)) {
     ),
     (m) => m[1],
   );
-  if (
-    !permissions.includes("android.permission.health.READ_STEPS") ||
-    !permissions.includes("android.permission.health.READ_SLEEP")
-  )
+  const allowed = ["READ_STEPS", "READ_SLEEP", "READ_EXERCISE"].map(
+    (name) => "android.permission.health." + name,
+  );
+  if (allowed.some((name) => !permissions.includes(name)))
     throw Error("Review health plugin permissions");
   let xml = readFileSync(manifest, "utf8");
   if (!xml.includes("xmlns:tools="))
@@ -25,9 +25,7 @@ if (existsSync(manifest)) {
       '<manifest xmlns:tools="http://schemas.android.com/tools" ',
     );
   const removals = permissions
-    .filter(
-      (name) => !name.endsWith(".READ_STEPS") && !name.endsWith(".READ_SLEEP"),
-    )
+    .filter((name) => !allowed.includes(name))
     .map(
       (name) =>
         '    <uses-permission android:name="' +
@@ -50,14 +48,20 @@ if (existsSync(manifest)) {
 const plist = "ios/App/App/Info.plist";
 if (existsSync(plist)) {
   const xml = readFileSync(plist, "utf8");
+  const previous =
+    "Read steps and sleep to review your weekly activity and rest.";
+  const purpose =
+    "Read workouts, steps and sleep to show training progress, suggest workouts and review rest.";
   if (!xml.includes("NSHealthShareUsageDescription"))
     writeFileSync(
       plist,
       xml.replace(
         "<dict>",
-        "<dict>\n\t<key>NSHealthShareUsageDescription</key>\n\t<string>Read steps and sleep to review your weekly activity and rest.</string>",
+        `<dict>\n\t<key>NSHealthShareUsageDescription</key>\n\t<string>${purpose}</string>`,
       ),
     );
+  else if (xml.includes(previous))
+    writeFileSync(plist, xml.replace(previous, purpose));
 }
 // Only configure fresh Capacitor targets. Preserve custom entitlement files.
 const project = "ios/App/App.xcodeproj/project.pbxproj";

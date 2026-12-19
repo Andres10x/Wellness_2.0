@@ -24,6 +24,7 @@ try {
     ["record-connections/", "AI & medical apps"],
     ["prevention/", "Preventive care"],
     ["meal-plans/", "Meal plans"],
+    ["fitness/", "Fitness"],
   ];
   async function check(path, title) {
     await page.waitForURL(base + path);
@@ -44,7 +45,7 @@ try {
   await page.getByRole("link", { name: "Health records" }).click();
   await check("records/", "Health records");
   await page.goBack();
-  await check("meal-plans/", "Meal plans");
+  await check("fitness/", "Fitness");
   await page.goForward();
   await check("records/", "Health records");
   await page.goto(base + "#/records?private=fixture");

@@ -43,6 +43,7 @@
     "@types/express": "^5.0.6",
     "@types/fhir": "^0.0.44",
     "@types/node": "^24.19.5",
+    "@types/web-bluetooth": "^0.0.20",
     "@vitejs/plugin-vue": "^6.1.1",
     "concurrently": "^10.1.0",
     "playwright-core": "^1.66.0",

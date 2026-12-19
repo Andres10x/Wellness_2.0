@@ -7,4 +7,5 @@ export const paths = {
   recordConnections: "/record-connections/",
   prevention: "/prevention/",
   meals: "/meal-plans/",
+  fitness: "/fitness/",
 } as const;

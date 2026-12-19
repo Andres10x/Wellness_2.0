@@ -24,7 +24,7 @@ test("shared profiles enforce scope, privilege, medical consent, revocation and 
     );
     await login(i);
     await db.exec(
-      `insert into health_trees(body) values('{"mealSettings":{"style":"Vegetarian","avoid":["tofu"],"swaps":[]},"positions":{"7":{"x":9100,"y":9010},"x":{"x":-34.5,"y":0,"note":"secret"},"unknown":{"x":8200,"y":22}},"members":[{"id":"7","name":"Hidden","role":"You","parents":[],"entries":[]},{"id":"x","role":"Son","name":"Visible","parents":["7"],"entries":[{"name":"Checkup","group":"Procedures","detail":"Notes","document":{"name":"secret"}}]}]}')`,
+      `insert into health_trees(body) values('{"fitness":{"workouts":[{"activity":"Cycling"}]},"mealSettings":{"style":"Vegetarian","avoid":["tofu"],"swaps":[]},"positions":{"7":{"x":9100,"y":9010},"x":{"x":-34.5,"y":0,"note":"secret"},"unknown":{"x":8200,"y":22}},"members":[{"id":"7","name":"Hidden","role":"You","parents":[],"entries":[]},{"id":"x","role":"Son","name":"Visible","parents":["7"],"entries":[{"name":"Checkup","group":"Procedures","detail":"Notes","document":{"name":"secret"}}]}]}')`,
     );
   }
   await login(0);
@@ -57,7 +57,7 @@ test("shared profiles enforce scope, privilege, medical consent, revocation and 
   ]);
   assert.doesNotMatch(
     JSON.stringify((await run()).rows),
-    /secret|9100|9010|8200|unknown|mealSettings|Vegetarian/,
+    /secret|9100|9010|8200|unknown|fitness|Cycling|mealSettings|Vegetarian/,
   );
   await assert.rejects(access("Administrator"));
   await assert.rejects(run(",'x',1,'Edit'"));
@@ -98,7 +98,7 @@ test("shared profiles enforce scope, privilege, medical consent, revocation and 
   assert.match(JSON.stringify(all), /9100/);
   assert.doesNotMatch(
     JSON.stringify(all),
-    /secret|8200|mealSettings|Vegetarian/,
+    /secret|8200|fitness|Cycling|mealSettings|Vegetarian/,
   );
   assert.equal((await db.query("select * from kin_history")).rows.length, 0);
   await login(0);
