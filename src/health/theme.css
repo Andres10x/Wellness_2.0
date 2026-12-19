@@ -502,7 +502,8 @@ fieldset {
     padding: 0 12px;
   }
   nav a {
-    padding: 10px;
+    padding: 10px 7px;
+    gap: 6px;
     font-size: 13px;
   }
 }
@@ -522,10 +523,14 @@ fieldset {
     z-index: 4;
   }
   nav a {
+    flex: 1;
     flex-direction: column;
     gap: 3px;
     font-size: 11px;
-    padding: 6px;
+    line-height: 1.15;
+    text-align: center;
+    padding: 4px 2px;
+    min-height: 52px;
   }
   main {
     height: calc(100dvh - 128px);

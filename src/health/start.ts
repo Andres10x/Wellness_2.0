@@ -26,6 +26,7 @@ async function start() {
         component: () => import("./RecordConnections.vue"),
       },
       { path: paths.prevention, component: Records },
+      { path: paths.meals, component: () => import("./MealPlans.vue") },
       { path: "/:rest(.*)", redirect: paths.tree },
     ],
   });

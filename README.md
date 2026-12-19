@@ -21,6 +21,16 @@ Open http://localhost:5173/ in a browser on the same machine. No credentials or 
 
 Edits stay in this browser's unencrypted localStorage under `kinwell.demo.v1`. To restore the fictional sample, remove only that key in browser developer tools and refresh. The local demo simulates three separate accounts within one browser. It provides no authentication or cross-device synchronization. Without Supabase settings this view runs entirely locally.
 
+### Meal plans
+
+Open **Meal plans** (`/Wellness_2.0/meal-plans/` on Pages). Choose a day to see breakfast, lunch and dinner. **Recipe** shows amounts for one example serving and preparation steps. **Swap** changes just that meal. Use **Preferences** for a mixed, vegetarian or plant-based menu and extra exclusions. **Grocery list** counts uses across the displayed week. Check marks last while you stay on that week.
+
+The planner runs in the browser using 30 local recipes. It checks the adult account owner's condition and allergy names. It ignores notes, files and relatives. High blood pressure, blood sugar and cholesterol or coronary artery disease entries influence meal order. Coeliac disease excludes wheat pasta and oats. Lactose intolerance excludes yoghurt. Named allergies and ingredient exclusions also apply to swap options and the grocery list. A previously saved swap must still pass all filters. Unrecognised allergy names, some complex conditions such as chronic kidney disease, and missing adult profiles pause suggestions. Empty meal slots keep all restrictions in place.
+
+These are general meal ideas for fictional data. They do not establish daily nutritional adequacy or assess medicine interactions, product labels or cross-contact. A registered dietitian can set individual portions and medical restrictions. Guidance draws on [Canada’s food guide](https://www.canada.ca/en/health-canada/services/food-guide/eating-support/cooking/make-healthy-meals-plate.html), [Health Canada’s food allergy guidance](https://www.canada.ca/en/health-canada/services/food-nutrition/food-safety/food-allergies-intolerances/food-allergies.html), [DASH](https://www.nhlbi.nih.gov/health/dash-eating-plan), [CDC diabetes meal planning](https://www.cdc.gov/diabetes/healthy-eating/diabetes-meal-planning.html) and [NIDDK coeliac guidance](https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/eating-diet-nutrition).
+
+The owner’s existing tree stores only the optional `mealSettings` preferences and the most recent 84 swaps. Family sharing omits these settings. The local demo uses its existing browser storage. No migration, external meal service or API key is needed. Use `npm test` for the planning and access rules and `node tests/meal-plans.mjs` with the demo server for browser checks.
+
 ### Personal record assistant
 
 Open **Health records** and select **Explain** beside an entry. Use **My records only** to filter to your own profile. Read the original note alongside the plain-language guide, ask about a term such as “What does ECG mean?” or select **Questions for my visit**. Select the record itself to open the member profile as before.

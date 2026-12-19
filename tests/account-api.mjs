@@ -176,8 +176,24 @@ try {
   assert.equal(row.body.members.length, 2);
   assert.equal(row.body.members[1].id, connected.member);
   assert.equal(sharedRequests, process.env.LEGACY_LINKS ? 0 : 1);
+  const before = structuredClone(row);
+  await p.getByRole("link", { name: "Meal plans" }).click();
+  await click("Preferences");
+  await p.getByLabel("Eating style").selectOption("Vegetarian");
+  const write = p.waitForRequest(
+    (r) => r.method() === "PATCH" && r.url().includes("/rest/v1/health_trees"),
+  );
+  await click("Save preferences");
+  const params = new URL((await write).url()).searchParams;
+  assert.equal(params.get("owner"), "eq." + user.id);
+  assert.equal(params.get("version"), "eq." + before.version);
+  await p.getByText("Saved", { exact: true }).waitFor();
+  assert.deepEqual(row.body.members, before.body.members);
+  assert.equal(row.body.mealSettings.style, "Vegetarian");
+  await p.reload();
+  await p.getByText(/Vegetarian ·/).waitFor();
   console.log(
-    "Mock sign-in, onboarding, invitation profile, retry and acceptance passed",
+    "Mock sign-in, onboarding, invitation acceptance and private meal settings passed",
   );
 } finally {
   await browser.close();

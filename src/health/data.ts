@@ -164,7 +164,23 @@ export function portrait(id: string, avatar?: Member["avatar"]) {
     );
   return cache.get(id)!;
 }
+export const eatingStyles = ["Mixed", "Vegetarian", "Plant-based"] as const;
+const mealSettings = z.object({
+  style: z.enum(eatingStyles),
+  avoid: z.array(z.string().max(50)).max(100),
+  swaps: z
+    .array(
+      z.object({
+        date: z.iso.date(),
+        slot: z.enum(["Breakfast", "Lunch", "Dinner"]),
+        recipe: z.string().max(80),
+      }),
+    )
+    .max(84),
+});
+export type MealSettings = z.infer<typeof mealSettings>;
 const schema = z.object({
+  mealSettings: mealSettings.optional(),
   habits: z.array(daily).max(366).optional(),
   members: z.array(member).min(1),
   tasks: z.array(z.string()),

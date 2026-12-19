@@ -6,6 +6,7 @@ import {
   Network,
   ClipboardList,
   ShieldCheck,
+  Utensils,
 } from "lucide-vue-next";
 import AccountMenu from "./AccountMenu.vue";
 import { useHealth } from "./data";
@@ -20,6 +21,7 @@ const links = [
   { url: paths.tree, icon: Network, title: "Family tree" },
   { url: paths.records, icon: ClipboardList, title: "Health records" },
   { url: paths.prevention, icon: ShieldCheck, title: "Preventive care" },
+  { url: paths.meals, icon: Utensils, title: "Meal plans" },
 ];
 
 const feedback = ref("");

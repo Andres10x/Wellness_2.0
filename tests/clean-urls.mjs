@@ -23,6 +23,7 @@ try {
     ["records/", "Health records"],
     ["record-connections/", "AI & medical apps"],
     ["prevention/", "Preventive care"],
+    ["meal-plans/", "Meal plans"],
   ];
   async function check(path, title) {
     await page.waitForURL(base + path);
@@ -43,7 +44,7 @@ try {
   await page.getByRole("link", { name: "Health records" }).click();
   await check("records/", "Health records");
   await page.goBack();
-  await check("prevention/", "Preventive care");
+  await check("meal-plans/", "Meal plans");
   await page.goForward();
   await check("records/", "Health records");
   await page.goto(base + "#/records?private=fixture");
@@ -55,7 +56,7 @@ try {
   await check("profile/", "My profile");
   assert.deepEqual(errors, []);
   console.log(
-    "Six static routes, refresh, old bookmarks and browser history passed",
+    "Static routes, refresh, old bookmarks and browser history passed",
   );
 } finally {
   await browser?.close();

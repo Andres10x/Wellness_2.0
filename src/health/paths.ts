@@ -6,4 +6,5 @@ export const paths = {
   records: "/records/",
   recordConnections: "/record-connections/",
   prevention: "/prevention/",
+  meals: "/meal-plans/",
 } as const;
